@@ -12,7 +12,7 @@ function showNotice(title, message) {
 
 for (const button of document.querySelectorAll('[data-notice]')) {
   button.addEventListener('click', () => {
-    showNotice(button.dataset.notice, 'Ссылка пока не добавлена.');
+    showNotice(button.dataset.notice, 'Ссылка пока не добавлена');
   });
 }
 
