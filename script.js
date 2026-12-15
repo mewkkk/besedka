@@ -1,0 +1,488 @@
+const notice = document.querySelector('.notice');
+const noticeTitle = notice.querySelector('h2');
+const noticeMessage = notice.querySelector('.notice__message');
+const applicationForm = document.querySelector('.launch__form');
+const applicationConfirmation = document.querySelector('.launch-confirmation');
+
+function showNotice(title, message) {
+  noticeTitle.textContent = title;
+  noticeMessage.textContent = message;
+  notice.showModal();
+}
+
+for (const button of document.querySelectorAll('[data-notice]')) {
+  button.addEventListener('click', () => {
+    showNotice(button.dataset.notice, 'Ссылка пока не добавлена.');
+  });
+}
+
+applicationForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  applicationConfirmation.showModal();
+});
+
+function enableHeroCarousel(hero) {
+  const gallery = hero.querySelector('.hero__photos');
+  const photos = Array.from(gallery.querySelectorAll('.hero__photo'));
+  const motion = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  const count = photos.length;
+  let slots = [];
+  let lastX = null;
+  let position = 0;
+  let scrollTurn = 0;
+  let galleryWidth = 0;
+  let perspective = 0;
+  let target = 0;
+  let frame = 0;
+  let lastFrameTime;
+
+  function render() {
+    const horizontalRadius = galleryWidth * 0.56;
+    const depthRadius = galleryWidth * 0.21;
+    const cardWidth = galleryWidth * 0.221;
+    const axisX = galleryWidth / 2;
+
+    photos.forEach((photo, index) => {
+      const angle = (index - Math.floor(count / 2) + position + scrollTurn) * 2 * Math.PI / count;
+      const sine = Math.sin(angle);
+      const cosine = Math.cos(angle);
+      const x = horizontalRadius * sine;
+      const depth = depthRadius * (cosine - 1);
+      const yaw = Math.atan2(depthRadius * sine, horizontalRadius * cosine);
+      const widthScale = cardWidth / slots[index].width;
+      const facesViewer = Math.cos(yaw) * (perspective - depth) - Math.sin(yaw) * x > 0;
+      // An edge-on photograph can show its other side without reflecting the image.
+      const faceScale = facesViewer ? 1 : -1;
+      photo.style.transform = `translate3d(${axisX + x - slots[index].center}px, 0, ${depth}px)
+        rotateY(${yaw}rad) scale(${widthScale * faceScale}, ${widthScale})`;
+      photo.style.setProperty('--photo-light', 0.63 + 0.37 * (cosine + 1) / 2);
+    });
+  }
+
+  function measure() {
+    for (const photo of photos) photo.style.removeProperty('transform');
+    gallery.classList.toggle('hero__photos--perspective', motion.matches);
+    if (!motion.matches) return;
+
+    const bounds = gallery.getBoundingClientRect();
+    galleryWidth = bounds.width;
+    perspective = galleryWidth * 0.73;
+    gallery.style.setProperty('--photo-perspective', `${perspective}px`);
+    slots = photos.map((photo) => {
+      const { left, width } = photo.getBoundingClientRect();
+      return { center: left - bounds.left + width / 2, width };
+    });
+    render();
+  }
+
+  function animate(time) {
+    const elapsed = lastFrameTime === undefined ? 16.7 : time - lastFrameTime;
+    lastFrameTime = time;
+    position += (target - position) * (1 - Math.exp(-elapsed / 55));
+
+    if (Math.abs(target - position) < 0.001) {
+      position = target;
+      render();
+      frame = 0;
+      lastFrameTime = undefined;
+      return;
+    }
+
+    render();
+    frame = requestAnimationFrame(animate);
+  }
+
+  function move(event) {
+    if (!motion.matches || event.pointerType !== 'mouse') return;
+
+    if (lastX !== null && event.clientX !== lastX) {
+      target += (event.clientX - lastX) * count / galleryWidth;
+      if (!frame) frame = requestAnimationFrame(animate);
+    }
+    lastX = event.clientX;
+  }
+
+  hero.addEventListener('pointerenter', move);
+  hero.addEventListener('pointermove', move);
+  hero.addEventListener('pointerleave', () => { lastX = null; });
+  new ResizeObserver(measure).observe(gallery);
+  motion.addEventListener('change', () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    position = 0;
+    target = 0;
+    lastX = null;
+    lastFrameTime = undefined;
+    measure();
+  });
+  measure();
+
+  return () => {
+    if (!motion.matches) return;
+    const turn = clamp(-hero.getBoundingClientRect().top / hero.offsetHeight) * 2.25;
+    if (turn === scrollTurn) return;
+    scrollTurn = turn;
+    render();
+  };
+}
+
+const updateHero = enableHeroCarousel(document.querySelector('.hero'));
+
+function pointOnCurve([start, first, second, end], t) {
+  const remaining = 1 - t;
+  return {
+    x: remaining ** 3 * start.x + 3 * remaining ** 2 * t * first.x + 3 * remaining * t ** 2 * second.x + t ** 3 * end.x,
+    y: remaining ** 3 * start.y + 3 * remaining ** 2 * t * first.y + 3 * remaining * t ** 2 * second.y + t ** 3 * end.y,
+  };
+}
+
+function interestKeyframes(illustration, scene, shift) {
+  const { left, top, width, height } = illustration.getBoundingClientRect();
+  const x = left + width / 2;
+  const y = top + shift + height / 2;
+  const visibleTop = Math.max(0, scene.top + shift);
+  const visibleHeight = Math.min(window.innerHeight, scene.bottom + shift) - visibleTop;
+  const pageWidth = document.documentElement.clientWidth;
+  const point = (fractionX, fractionY) => ({
+    x: pageWidth * fractionX,
+    y: visibleTop + visibleHeight * fractionY,
+  });
+
+  // One continuous route for all four objects: a low sweep across the right, then a climb to the left.
+  const bend = point(.645, .79);
+  const sweep = [
+    { ...point(1, .71), x: pageWidth + width },
+    point(.95, .86),
+    point(.79, .833),
+    bend,
+  ];
+  const climb = [
+    bend,
+    point(.45, .732),
+    point(.195, .388),
+    { ...point(0, .105), x: -width - 32 },
+  ];
+  const bendAt = .34;
+  const peakAt = .68;
+  const peakScale = 1 + Math.min(.25, scene.width * .03 / width);
+
+  return Array.from({ length: 61 }, (_, index) => {
+    const progress = index / 60;
+    const position = progress <= bendAt
+      ? pointOnCurve(sweep, progress / bendAt)
+      : pointOnCurve(climb, (progress - bendAt) / (1 - bendAt));
+    const growing = progress <= peakAt;
+    const fraction = growing ? progress / peakAt : (progress - peakAt) / (1 - peakAt);
+    const ease = fraction * fraction * (3 - 2 * fraction);
+    const scale = growing ? .38 + (peakScale - .38) * ease : peakScale + (.32 - peakScale) * ease;
+
+    return {
+      transform: `translate3d(${position.x - x}px, ${position.y - y}px, 0) scale(${scale})`,
+      opacity: Math.min(1, progress / .08),
+    };
+  });
+}
+
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const desktop = matchMedia('(min-width: 900px)');
+const clamp = (value) => Math.min(1, Math.max(0, value));
+
+const interestTrack = document.querySelector('.interests-track');
+const interestSection = interestTrack.querySelector('.interests');
+const illustrations = Array.from(interestSection.querySelectorAll('.interest'));
+let interestAnimations = [];
+let stickyPosition = 0;
+let interestTravel = 0;
+
+function prepareInterests() {
+  for (const animation of interestAnimations) animation.cancel();
+  interestAnimations = [];
+  const enabled = desktop.matches && !reduceMotion.matches;
+  interestTrack.classList.toggle('interests-track--motion', enabled);
+  if (!enabled) return;
+
+  const scene = interestSection.getBoundingClientRect();
+  stickyPosition = parseFloat(getComputedStyle(interestSection).top);
+  interestTravel = interestTrack.offsetHeight - interestSection.offsetHeight;
+  // Calculate the path in the pinned viewport even when the section is below the fold.
+  const shift = stickyPosition - scene.top;
+  interestAnimations = illustrations.map((illustration) => {
+    const frames = interestKeyframes(illustration, scene, shift);
+    const animation = illustration.animate(frames, { duration: 1000, fill: 'both' });
+    animation.pause();
+    animation.currentTime = 0;
+    return animation;
+  });
+}
+
+function updateInterests(viewportHeight) {
+  const bounds = interestTrack.getBoundingClientRect();
+  if (!desktop.matches) {
+    if (bounds.top > viewportHeight || bounds.bottom < 0) return;
+    const positions = illustrations.map(illustration => illustration.getBoundingClientRect());
+    for (const [index, illustration] of illustrations.entries()) {
+      const { top, bottom } = positions[index];
+      const entry = clamp((viewportHeight - top) / (viewportHeight * .27));
+      const exit = clamp(bottom / (viewportHeight * .23));
+      const image = illustration.querySelector('img');
+      const transform = `translate(${(exit - entry) * 105}vw, ${(exit - entry) * 36}px) scale(${.55 + Math.min(entry, exit) * .45})`;
+      if (image.style.transform !== transform) image.style.transform = transform;
+    }
+    return;
+  }
+  if (!interestTravel) return;
+  const progress = clamp((stickyPosition - bounds.top) / interestTravel);
+  const gap = .14;
+  const flight = 1 - gap * (interestAnimations.length - 1);
+  interestAnimations.forEach((animation, index) => {
+    const time = clamp((progress - index * gap) / flight) * 1000;
+    if (animation.currentTime !== time) animation.currentTime = time;
+  });
+}
+
+const meeting = document.querySelector('.meeting');
+const map = meeting.querySelector('.meeting__map');
+const pins = Array.from(map.querySelectorAll('.pin'));
+const card = document.querySelector('#meeting-card');
+const closeCardButton = card.querySelector('.meeting-card__close');
+const examples = [
+  { title: 'Прогулка в парке', invitation: '«Ищу компанию на прогулку»', date: '23.02', time: '11:00–12:30', place: 'Москва, Сокольники' },
+  { title: 'Антонина', age: '62 года', invitation: '«Ищу компанию для термальных вод»', date: '23.02', time: '14:30–17:00', place: 'Москва, р. Сокол' },
+  { title: 'Встреча за кофе', invitation: '«Давайте выпьем кофе и обсудим кино»', date: '24.02', time: '16:00–17:00', place: 'Москва, р. Сокол' },
+];
+let activePin = null;
+
+function closeMeetingCard(restoreFocus = false) {
+  if (!activePin) return;
+  activePin.setAttribute('aria-expanded', 'false');
+  card.hidden = true;
+  if (restoreFocus) activePin.focus({ preventScroll: true });
+  activePin = null;
+}
+
+function positionMeetingCard() {
+  if (!activePin || !desktop.matches) return;
+  const rightOfPin = activePin.offsetLeft + activePin.offsetWidth * .66;
+  const leftOfPin = activePin.offsetLeft - card.offsetWidth - activePin.offsetWidth * .66;
+  const position = rightOfPin + card.offsetWidth <= map.offsetWidth ? rightOfPin : leftOfPin;
+  card.style.setProperty('--card-x', `${Math.max(4, position)}px`);
+  const bounds = map.getBoundingClientRect();
+  const scale = bounds.width / map.offsetWidth;
+  const minY = Math.max(0, (12 - bounds.top) / scale);
+  const maxY = (window.innerHeight - 12 - bounds.top) / scale - card.offsetHeight;
+  const preferredY = activePin.offsetTop - card.offsetHeight * .3;
+  const y = Math.max(minY, Math.min(preferredY, maxY, map.offsetHeight - card.offsetHeight));
+  card.style.setProperty('--card-y', `${y}px`);
+}
+
+pins.forEach((pin, index) => {
+  pin.addEventListener('click', () => {
+    const wasOpen = activePin === pin;
+    closeMeetingCard();
+    if (wasOpen) return;
+
+    activePin = pin;
+    const example = examples[index];
+    card.querySelector('h3').textContent = example.title;
+    card.querySelector('.meeting-card__age').textContent = example.age ?? '';
+    card.querySelector('.meeting-card__portrait').hidden = !example.age;
+    card.querySelector('.meeting-card__invitation').textContent = example.invitation;
+    card.querySelector('.meeting-card__time span').textContent = example.date;
+    card.querySelector('.meeting-card__time small').textContent = example.time;
+    card.querySelector('.meeting-card__place').textContent = example.place;
+    pin.setAttribute('aria-expanded', 'true');
+    card.hidden = false;
+    positionMeetingCard();
+    closeCardButton.focus({ preventScroll: true });
+  });
+});
+
+closeCardButton.addEventListener('click', () => closeMeetingCard(true));
+document.addEventListener('click', (event) => {
+  if (!map.contains(event.target)) closeMeetingCard();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeMeetingCard(true);
+});
+
+let previousMapProgress;
+
+function updateMeeting(viewportHeight) {
+  const offset = meeting.getBoundingClientRect().top;
+  // Let the entire cream composition reach the viewport before enlarging the map.
+  const lead = desktop.matches ? 24 : 0;
+  const progress = clamp((-offset - lead) / (viewportHeight * .33));
+  if (progress !== previousMapProgress) {
+    previousMapProgress = progress;
+    meeting.style.setProperty('--map-state', progress * progress * (3 - 2 * progress));
+  }
+  positionMeetingCard();
+}
+
+const rows = Array.from(document.querySelectorAll('.benefit'));
+const rowProgress = new WeakMap();
+
+function updateBenefits(viewportHeight) {
+  // Read every row position before changing styles to avoid repeated layout work.
+  const positions = rows.map(row => row.getBoundingClientRect());
+  for (const [index, row] of rows.entries()) {
+    const { top, bottom } = positions[index];
+    const start = 1 - clamp((viewportHeight - top) / (viewportHeight * .32));
+    const end = 1 - clamp(bottom / (viewportHeight * .3));
+    const offset = start - end;
+    if (offset === rowProgress.get(row)) continue;
+
+    rowProgress.set(row, offset);
+    row.style.setProperty('--row-offset', offset);
+    row.style.setProperty('--row-reveal', 1 - Math.max(start, end));
+  }
+}
+
+const phoneAnimation = createBesedkaPhoneAnimation(document.querySelector('.app__phone'));
+
+const texts = document.querySelectorAll([
+  '.hero__title', '.hero__intro', '.hero__next', '.hero__action',
+  '.interests__title', '.interests__copy p',
+  '.meeting__title', '.meeting__copy p', '.meeting__pace span',
+  '.benefits__title', '.benefit__copy h3', '.benefit__copy p',
+  '.app__date span', '.app__find span', '.app__date-copy', '.app__find-copy',
+  '.app__download', '.social__title', '.social__button', '.launch__title', '.launch__copy p',
+].join(', '));
+const appTitle = document.querySelector('.app__title');
+const photoHover = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+
+function enableTitlePhotos(title) {
+  const section = title.closest('.app');
+  const heroPhotos = Array.from(document.querySelectorAll('.hero__photo'));
+  const meetingPhotos = Array.from(document.querySelectorAll('.benefit__grid img'));
+  const sourceCount = Math.max(heroPhotos.length, meetingPhotos.length);
+  const photos = Array.from({ length: sourceCount }, (_, index) => [meetingPhotos[index], heroPhotos[index]])
+    .flat()
+    .filter(Boolean);
+  if (!photos.length) return;
+
+  const layer = document.createElement('div');
+  layer.className = 'app__photo-hover';
+  layer.setAttribute('aria-hidden', 'true');
+  section.append(layer);
+  let nextPhoto = 0;
+  let previousPointer = null;
+  const visible = [];
+
+  function dismiss(photo) {
+    photo.classList.remove('app__hover-photo--visible');
+    window.setTimeout(() => photo.remove(), 370);
+  }
+
+  function clear() {
+    previousPointer = null;
+    visible.splice(0).forEach(dismiss);
+  }
+
+  function place(event, offsetX, offsetY, angle, delay = 0) {
+    const source = photos[nextPhoto];
+    nextPhoto = (nextPhoto + 1) % photos.length;
+    const bounds = layer.getBoundingClientRect();
+    const heading = title.getBoundingClientRect();
+    const inset = Math.min(80, bounds.width * .09);
+    const x = Math.max(inset, Math.min(bounds.width - inset, event.clientX - bounds.left + offsetX));
+    const top = heading.top - bounds.top + inset;
+    const bottom = heading.bottom - bounds.top - inset;
+    const y = Math.max(top, Math.min(bottom, event.clientY - bounds.top + offsetY));
+    const photo = document.createElement('img');
+    photo.className = 'app__hover-photo';
+    photo.alt = '';
+    photo.src = source.currentSrc || source.src;
+    photo.style.left = `${x}px`;
+    photo.style.top = `${y}px`;
+    photo.style.setProperty('--tilt', `${angle}deg`);
+    photo.style.setProperty('--photo-delay', `${delay}ms`);
+    photo.classList.toggle('app__hover-photo--portrait', Number(source.getAttribute('height')) > Number(source.getAttribute('width')));
+    visible.push(photo);
+    layer.append(photo);
+    if (visible.length > 5) dismiss(visible.shift());
+
+    photo.decode().then(() => {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (visible.includes(photo)) photo.classList.add('app__hover-photo--visible');
+      }));
+    }).catch(() => photo.remove());
+  }
+
+  function follow(event) {
+    if (!photoHover.matches || event.pointerType !== 'mouse') return;
+    if (event.target.parentElement !== title) {
+      clear();
+      return;
+    }
+
+    if (!previousPointer) {
+      place(event, -132, 45, -9);
+      place(event, 9, -35, 7, 45);
+      place(event, 140, 50, -5, 90);
+    } else {
+      const dx = event.clientX - previousPointer.x;
+      const dy = event.clientY - previousPointer.y;
+      if (Math.hypot(dx, dy) < 105) return;
+      place(event, dx < 0 ? 44 : -44, nextPhoto % 2 ? -28 : 42, nextPhoto % 2 ? 8 : -8);
+    }
+
+    previousPointer = { x: event.clientX, y: event.clientY };
+  }
+
+  title.addEventListener('pointerover', follow);
+  title.addEventListener('pointermove', follow);
+  title.addEventListener('pointerleave', clear);
+  photoHover.addEventListener('change', clear);
+}
+
+enableTitlePhotos(appTitle);
+const textObserver = new IntersectionObserver((entries) => {
+  for (const entry of entries) entry.target.classList.toggle('text-reveal--visible', entry.isIntersecting);
+}, { threshold: .12 });
+
+for (const text of texts) {
+  text.classList.add('text-reveal');
+  textObserver.observe(text);
+}
+for (const line of appTitle.children) line.classList.add('app-line-reveal');
+const appTitleObserver = new IntersectionObserver(([entry]) => {
+  for (const line of appTitle.children) line.classList.toggle('text-reveal--visible', entry.isIntersecting);
+}, { threshold: .2 });
+appTitleObserver.observe(appTitle);
+
+let scrollUpdate = 0;
+function scheduleScrollUpdate() {
+  if (scrollUpdate) return;
+  scrollUpdate = requestAnimationFrame(() => {
+    scrollUpdate = 0;
+    if (reduceMotion.matches) return;
+    const viewportHeight = window.innerHeight;
+    updateHero();
+    updateInterests(viewportHeight);
+    updateMeeting(viewportHeight);
+    updateBenefits(viewportHeight);
+    phoneAnimation.update(viewportHeight);
+  });
+}
+
+function configureMotion() {
+  const enabled = !reduceMotion.matches;
+  prepareInterests();
+  for (const illustration of illustrations) illustration.querySelector('img').style.removeProperty('transform');
+  meeting.classList.toggle('meeting--motion', enabled);
+  for (const row of rows) row.classList.toggle('benefit--motion', enabled);
+  if (!enabled) {
+    meeting.style.removeProperty('--map-state');
+    previousMapProgress = undefined;
+  }
+  phoneAnimation.setEnabled(enabled);
+  positionMeetingCard();
+  scheduleScrollUpdate();
+}
+
+window.addEventListener('scroll', scheduleScrollUpdate, { passive: true });
+window.addEventListener('resize', configureMotion);
+reduceMotion.addEventListener('change', configureMotion);
+document.fonts.ready.then(configureMotion);
+configureMotion();

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffcf7">
+  <title>Беседка — встречайтесь чаще</title>
+  <meta name="description" content="«Беседка» помогает находить людей для занятий, которые интересны именно вам.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="3d/phone-viewer.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="page" id="top">
+    <section class="hero layout" aria-labelledby="hero-title">
+      <a class="brand" href="#top" aria-label="Беседка, начало страницы"><img src="logo.svg" alt="" width="65" height="47"></a>
+      <h1 class="display display--large hero__title" id="hero-title">Встречайтесь чаще</h1>
+      <div class="hero__photos" aria-label="Фотографии встреч">
+        <img class="hero__photo hero__photo--outer" src="img/optimized/skate.webp" decoding="async" alt="Мужчина на скейтборде" width="164" height="195">
+        <img class="hero__photo hero__photo--inner" src="img/optimized/car.webp" decoding="async" alt="Две подруги в автомобиле" width="220" height="262">
+        <img class="hero__photo hero__photo--center" src="img/optimized/cafe.webp" decoding="async" alt="Две подруги за столиком кафе" width="324" height="386" fetchpriority="high">
+        <img class="hero__photo hero__photo--inner" src="img/optimized/theater.webp" decoding="async" alt="Две подруги в театре" width="220" height="262">
+        <img class="hero__photo hero__photo--outer" src="img/optimized/pool.webp" decoding="async" alt="Две подруги в бассейне" width="164" height="195">
+      </div>
+      <p class="hero__intro">«Беседка» помогает находить людей для занятий, которые интересны именно вам</p>
+      <p class="hero__next">Выберите, чем хочется заняться и кто хочет того же. Предложите встречу</p>
+      <a class="button hero__action" href="#application">Оставить заявку</a>
+    </section>
+
+    <div class="interests-track">
+      <section class="interests layout" aria-labelledby="interests-title">
+        <h2 class="display interests__title" id="interests-title">
+          <span>Знакомые заняты.</span>
+          <span>А ваши планы</span>
+          <span>снова ждут.</span>
+        </h2>
+        <figure class="interest interest--tennis">
+          <img src="tennis-racket.webp" alt="" width="149" height="149" loading="lazy">
+          <figcaption>Теннис</figcaption>
+        </figure>
+        <figure class="interest interest--theater">
+          <img src="img/optimized/tickets.webp" decoding="async" alt="" width="316" height="316" loading="lazy">
+          <figcaption>Билеты в театр</figcaption>
+        </figure>
+        <figure class="interest interest--knitting">
+          <img src="img/optimized/knitting.webp" decoding="async" alt="" width="153" height="153" loading="lazy">
+          <figcaption>Вязание</figcaption>
+        </figure>
+        <figure class="interest interest--coffee">
+          <img src="img/optimized/coffee.webp" decoding="async" alt="" width="78" height="78" loading="lazy">
+          <figcaption>Кофепитие</figcaption>
+        </figure>
+        <div class="interests__copy">
+          <p>Вы давно собираетесь на выставку. Хотите гулять по вечерам. Увидели интересный спектакль.</p>
+          <p>Но у одного человека работа, у другого — свои планы, третьему просто неинтересно. Можно опять отложить встречу на следующую неделю.</p>
+          <p>А можно найти того, кто уже хочет пойти туда же.</p>
+        </div>
+      </section>
+
+    </div>
+
+    <section class="meeting layout" aria-labelledby="meeting-title">
+      <h2 class="display display--small meeting__title" id="meeting-title">
+        <span>Вы выбрали встречу.</span>
+        <span>Осталось только</span>
+        <span>договориться.</span>
+      </h2>
+      <div class="meeting__copy">
+        <p>В «Беседке» знакомство начинается не с долгой переписки, а с общего плана.</p>
+        <p>Вы видите интересы человека, удобный район и предложение встретиться. Можно задать вопросы, выбрать время и решить, подходит ли вам такая компания.</p>
+      </div>
+      <div class="meeting__map" role="group" aria-label="Примеры встреч на карте">
+        <img class="meeting__drawing" src="map.webp" alt="" width="1761" height="893" loading="lazy">
+        <button class="pin pin--west" type="button" aria-label="Прогулка в парке" aria-controls="meeting-card" aria-expanded="false"><svg viewBox="0 0 32 48" aria-hidden="true"><circle cx="16" cy="16" r="15.5"/><path d="M4.6 26h22.8L16 48Z"/></svg></button>
+        <button class="pin pin--south" type="button" aria-label="Поездка в термы" aria-controls="meeting-card" aria-expanded="false"><svg viewBox="0 0 32 48" aria-hidden="true"><circle cx="16" cy="16" r="15.5"/><path d="M4.6 26h22.8L16 48Z"/></svg></button>
+        <button class="pin pin--east" type="button" aria-label="Встреча за кофе" aria-controls="meeting-card" aria-expanded="false"><svg viewBox="0 0 32 48" aria-hidden="true"><circle cx="16" cy="16" r="15.5"/><path d="M4.6 26h22.8L16 48Z"/></svg></button>
+        <article class="meeting-card" id="meeting-card" aria-labelledby="meeting-card-title" hidden>
+          <div class="meeting-card__header">
+            <img class="meeting-card__portrait" src="meeting-avatar.webp" alt="" width="62" height="61">
+            <div><h3 id="meeting-card-title"></h3><span class="meeting-card__age"></span></div>
+            <button type="button" class="meeting-card__close" aria-label="Закрыть карточку">×</button>
+          </div>
+          <p class="meeting-card__invitation"></p>
+          <p class="meeting-card__time"><span></span><small></small></p>
+          <p class="meeting-card__place"></p>
+          <small class="meeting-card__example">Пример встречи</small>
+        </article>
+      </div>
+      <p class="meeting__pace"><span>Без спешки. В удобном для вас темпе.</span></p>
+    </section>
+
+    <div class="benefits-motion">
+      <section class="benefits" aria-labelledby="benefits-title">
+        <div class="benefits__header">
+          <div class="layout">
+            <h2 class="display display--small benefits__title" id="benefits-title">
+              <span>Одна встреча может стать</span>
+              <span>началом чего-то большего</span>
+            </h2>
+          </div>
+        </div>
+        <ol class="benefits__list">
+          <li class="benefit">
+            <div class="benefit__grid layout">
+              <img src="img/optimized/walk.webp" decoding="async" alt="" width="180" height="120" loading="lazy">
+              <div class="benefit__copy">
+                <h3>Шанс найти человека для любимых прогулок</h3>
+                <p>Сегодня вы вместе прошли по знакомому парку. Через неделю решили выбрать новый маршрут.</p>
+              </div>
+            </div>
+          </li>
+          <li class="benefit">
+            <div class="benefit__grid layout">
+              <img src="img/optimized/exhibition.webp" decoding="async" alt="" width="180" height="120" loading="lazy">
+              <div class="benefit__copy">
+                <h3>Шанс наконец попасть на ту самую выставку</h3>
+                <p>Не пришлось ждать, пока освободятся знакомые. Вы нашли человека, которому она тоже интересна.</p>
+              </div>
+            </div>
+          </li>
+          <li class="benefit">
+            <div class="benefit__grid layout">
+              <img src="img/optimized/yoga.webp" decoding="async" alt="" width="180" height="120" loading="lazy">
+              <div class="benefit__copy">
+                <h3>Шанс попробовать то, что давно откладывали</h3>
+                <p>Танцы, мастер-класс или поездка за город становятся проще, когда рядом есть человек с похожим желанием.</p>
+              </div>
+            </div>
+          </li>
+          <li class="benefit">
+            <div class="benefit__grid layout">
+              <img src="img/optimized/conversation.webp" decoding="async" alt="" width="180" height="120" loading="lazy">
+              <div class="benefit__copy">
+                <h3>Шанс познакомиться без неловкого начала</h3>
+                <p>Не нужно придумывать первую фразу. У вас уже есть тема для разговора и конкретный план.</p>
+              </div>
+            </div>
+          </li>
+          <li class="benefit">
+            <div class="benefit__grid layout">
+              <img src="img/optimized/shop.webp" decoding="async" alt="" width="180" height="120" loading="lazy">
+              <div class="benefit__copy">
+                <h3>Шанс встретить близкого по духу человека</h3>
+                <p>Всё началось с похода в театр. Продолжилось разговорами, прогулками и новыми совместными планами.</p>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+    </div>
+
+    <section class="app layout" aria-labelledby="app-title">
+      <h2 class="display display--large app__title" id="app-title">
+        <span>Каждая встреча</span>
+        <span>начинается</span>
+        <span>с интереса</span>
+      </h2>
+      <a class="button app__download" href="#email">Скачать</a>
+      <h3 class="display app__date"><span>Выберите</span><span>дату</span></h3>
+      <p class="app__date-copy">Свободна суббота?<br>Нажмите на дату в календаре<br class="desktop-break"> и посмотрите, кто в этот день ищет компанию и договоривайтесь о встрече.</p>
+      <div class="app__phone">
+        <img src="3d/phone-hd-preview.webp" alt="Экран «Беседки» с календарём и карточками встреч" width="640" height="1306" loading="lazy">
+        <canvas width="800" height="1440" aria-hidden="true" hidden></canvas>
+      </div>
+      <h3 class="display app__find"><span>Найдите</span><span>встречу</span></h3>
+      <p class="app__find-copy">Прогулка, йога, чайная церемония или поездка в термы?<br>В карточке сразу видно, кто приглашает, когда и в каком районе.</p>
+    </section>
+
+    <section class="social layout" aria-labelledby="social-title">
+      <h2 class="display display--small social__title" id="social-title">
+        <span>Узнать и познакомиться</span>
+        <span>с нами можно тут</span>
+      </h2>
+      <button class="button social__button social__button--dzen" type="button" data-notice="Дзен">Дзен</button>
+      <button class="button button--blue social__button social__button--telegram" type="button" data-notice="Телеграмм">Телеграмм</button>
+      <button class="button button--blue social__button social__button--vk" type="button" data-notice="ВК">ВК</button>
+    </section>
+
+    <section class="launch" id="application" aria-labelledby="launch-title">
+      <div class="launch__grid layout">
+        <h2 class="display launch__title" id="launch-title">
+          <span>«Беседка»</span>
+          <span>скоро откроется</span>
+        </h2>
+        <div class="launch__copy">
+          <p>Мы создаём сервис и приглашаем первых участников попробовать его раньше остальных.</p>
+          <p>Оставьте контакт — мы сообщим, когда появятся первые встречи.</p>
+        </div>
+        <img class="launch__photo" src="img/optimized/launch.webp" decoding="async" alt="" width="347" height="347" loading="lazy">
+        <form class="launch__form">
+          <label class="visually-hidden" for="email">Введите e-mail</label>
+          <input id="email" name="email" type="email" autocomplete="email" placeholder="Введите e-mail" required>
+          <button class="button launch__submit" type="submit">Отправить</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="launch-confirmation" aria-labelledby="launch-confirmation-title" aria-describedby="launch-confirmation-status">
+    <div class="launch-confirmation__layout">
+      <form class="launch-confirmation__dismiss" method="dialog">
+        <button type="submit" aria-label="Закрыть окно" autofocus>×</button>
+      </form>
+      <h2 class="display launch-confirmation__title" id="launch-confirmation-title">
+        <span>Благодарим</span>
+        <span>за интерес!</span>
+      </h2>
+      <p class="launch-confirmation__intro">Сервис сейчас дорабатывается.</p>
+      <img class="launch-confirmation__art" src="img/optimized/thanks.webp" decoding="async" alt="" width="536" height="447" loading="lazy">
+      <p class="launch-confirmation__status" id="launch-confirmation-status">В этой демоверсии email не отправляется.</p>
+    </div>
+  </dialog>
+
+  <dialog class="notice" aria-labelledby="notice-title">
+    <form method="dialog">
+      <h2 id="notice-title"></h2>
+      <p class="notice__message"></p>
+      <div class="notice__actions">
+        <button class="button" type="submit">Закрыть</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
