@@ -1,5 +1,5 @@
 const cookieBanner = document.querySelector('#cookie-consent');
-const cookieSettings = document.querySelector('.launch__cookies');
+const cookieSettings = document.querySelector('.cookie-settings');
 const cookieChoiceKey = 'besedka.analytics-consent';
 const metrikaCounter = 115151065;
 let cookieChoice;
@@ -35,9 +35,9 @@ function loadMetrika() {
 if (cookieChoice === 'accepted') loadMetrika();
 cookieBanner.hidden = cookieChoice === 'accepted' || cookieChoice === 'declined';
 
-let openedFromFooter = false;
+let openedFromSettings = false;
 cookieSettings.addEventListener('click', () => {
-  openedFromFooter = true;
+  openedFromSettings = true;
   cookieBanner.hidden = false;
   cookieBanner.querySelector('button').focus();
 });
@@ -52,8 +52,8 @@ for (const button of cookieBanner.querySelectorAll('[data-cookie-choice]')) {
       // The current page still respects the choice.
     }
     cookieBanner.hidden = true;
-    if (openedFromFooter) cookieSettings.focus();
-    openedFromFooter = false;
+    if (openedFromSettings) cookieSettings.focus();
+    openedFromSettings = false;
 
     if (previousChoice === 'accepted' && cookieChoice === 'declined') {
       // Start a fresh document without the running analytics script.
