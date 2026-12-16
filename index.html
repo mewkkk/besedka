@@ -14,13 +14,16 @@
 <body>
   <main class="page" id="top">
     <section class="hero layout" aria-labelledby="hero-title">
-      <a class="brand" href="#top" aria-label="Беседка, начало страницы"><img src="logo.svg" alt="" width="65" height="47"></a>
+      <a class="brand" href="#top" aria-label="Беседка, начало страницы">Беседка</a>
       <h1 class="display display--large hero__title" id="hero-title">Встречайтесь чаще</h1>
       <div class="hero__photos" aria-label="Фотографии встреч">
         <img class="hero__photo hero__photo--outer" src="img/optimized/skate.webp" decoding="async" alt="Мужчина на скейтборде" width="164" height="195">
         <img class="hero__photo hero__photo--inner" src="img/optimized/car.webp" decoding="async" alt="Две подруги в автомобиле" width="220" height="262">
+        <img class="hero__photo hero__photo--inner hero__photo--orbit" src="img/optimized/hero-chess.webp" decoding="async" alt="Друзья играют в шахматы в парке" width="840" height="1008">
+        <img class="hero__photo hero__photo--inner hero__photo--orbit" src="img/optimized/hero-conversation.webp" decoding="async" alt="Трое друзей беседуют у витражного окна" width="840" height="1008">
         <img class="hero__photo hero__photo--center" src="img/optimized/cafe.webp" decoding="async" alt="Две подруги за столиком кафе" width="324" height="386" fetchpriority="high">
         <img class="hero__photo hero__photo--inner" src="img/optimized/theater.webp" decoding="async" alt="Две подруги в театре" width="220" height="262">
+        <img class="hero__photo hero__photo--inner hero__photo--orbit" src="img/optimized/hero-selfie.webp" decoding="async" alt="Две подруги делают селфи в кафе" width="840" height="1008">
         <img class="hero__photo hero__photo--outer" src="img/optimized/pool.webp" decoding="async" alt="Две подруги в бассейне" width="164" height="195">
       </div>
       <p class="hero__intro">«Беседка» помогает находить людей для занятий, которые интересны именно вам</p>
@@ -71,10 +74,17 @@
         <p>Вы видите интересы человека, удобный район и предложение встретиться. Можно задать вопросы, выбрать время и решить, подходит ли вам такая компания</p>
       </div>
       <div class="meeting__map" role="group" aria-label="Примеры встреч на карте">
-        <img class="meeting__drawing" src="map.webp" alt="" width="1761" height="893" loading="lazy">
-        <button class="pin pin--west" type="button" aria-label="Прогулка в парке" aria-controls="meeting-card" aria-expanded="false"><svg viewBox="0 0 32 48" aria-hidden="true"><circle cx="16" cy="16" r="15.5"/><path d="M4.6 26h22.8L16 48Z"/></svg></button>
-        <button class="pin pin--south" type="button" aria-label="Поездка в термы" aria-controls="meeting-card" aria-expanded="false"><svg viewBox="0 0 32 48" aria-hidden="true"><circle cx="16" cy="16" r="15.5"/><path d="M4.6 26h22.8L16 48Z"/></svg></button>
-        <button class="pin pin--east" type="button" aria-label="Встреча за кофе" aria-controls="meeting-card" aria-expanded="false"><svg viewBox="0 0 32 48" aria-hidden="true"><circle cx="16" cy="16" r="15.5"/><path d="M4.6 26h22.8L16 48Z"/></svg></button>
+        <div class="meeting__plane">
+          <img class="meeting__drawing" src="map-red.webp" alt="" width="1761" height="893" loading="lazy">
+          <img class="meeting__house" src="img/map-houses/red-house.webp" style="--x: 32.7%; --y: 84%; --size: 17.4%" alt="" loading="lazy" decoding="async">
+          <img class="meeting__house" src="img/map-houses/bakery.webp" style="--x: 31%; --y: 36.5%; --size: 12.4%" alt="" loading="lazy" decoding="async">
+          <img class="meeting__house" src="img/map-houses/green-house.webp" style="--x: 58.4%; --y: 33%; --size: 11.3%" alt="" loading="lazy" decoding="async">
+          <img class="meeting__house" src="img/map-houses/grocery.webp" style="--x: 80.3%; --y: 36.3%; --size: 9.3%" alt="" loading="lazy" decoding="async">
+          <img class="meeting__house" src="img/map-houses/flower-house.webp" style="--x: 74%; --y: 76%; --size: 15.8%" alt="" loading="lazy" decoding="async">
+          <button class="pin pin--west" type="button" aria-label="Прогулка в парке" aria-controls="meeting-card" aria-expanded="false"><svg viewBox="0 0 32 48" aria-hidden="true"><circle cx="16" cy="16" r="15.5"/><path d="M4.6 26h22.8L16 48Z"/></svg></button>
+          <button class="pin pin--south" type="button" aria-label="Поездка в термы" aria-controls="meeting-card" aria-expanded="false"><svg viewBox="0 0 32 48" aria-hidden="true"><circle cx="16" cy="16" r="15.5"/><path d="M4.6 26h22.8L16 48Z"/></svg></button>
+          <button class="pin pin--east" type="button" aria-label="Встреча за кофе" aria-controls="meeting-card" aria-expanded="false"><svg viewBox="0 0 32 48" aria-hidden="true"><circle cx="16" cy="16" r="15.5"/><path d="M4.6 26h22.8L16 48Z"/></svg></button>
+        </div>
         <article class="meeting-card" id="meeting-card" aria-labelledby="meeting-card-title" hidden>
           <div class="meeting-card__header">
             <img class="meeting-card__portrait" src="meeting-avatar.webp" alt="" width="62" height="61">
@@ -157,7 +167,8 @@
         <span>начинается</span>
         <span>с интереса</span>
       </h2>
-      <a class="button app__download" href="#email">Скачать</a>
+      <a class="button app__download" href="#application">Оставить заявку</a>
+      <div class="app__demo" aria-hidden="true"></div>
       <h3 class="display app__date"><span>Выберите</span><span>дату</span></h3>
       <p class="app__date-copy">Свободна суббота?<br>Нажмите на дату в календаре<br class="desktop-break"> и посмотрите, кто в этот день ищет компанию и договоривайтесь о встрече</p>
       <div class="app__phone">
@@ -173,7 +184,7 @@
         <span>Узнать и познакомиться</span>
         <span>с нами можно тут</span>
       </h2>
-      <button class="button social__button social__button--dzen" type="button" data-notice="Дзен">Дзен</button>
+      <a class="button button--blue social__button social__button--dzen" href="https://dzen.ru/id/64a4d56ccd4f0f32c8fd2839">Дзен</a>
       <button class="button button--blue social__button social__button--telegram" type="button" data-notice="Телеграмм">Телеграмм</button>
       <button class="button button--blue social__button social__button--vk" type="button" data-notice="ВК">ВК</button>
     </section>
@@ -193,10 +204,67 @@
           <label class="visually-hidden" for="email">Введите e-mail</label>
           <input id="email" name="email" type="email" autocomplete="email" placeholder="Введите e-mail" required>
           <button class="button launch__submit" type="submit">Отправить</button>
+          <button class="launch__cookies" type="button" aria-controls="cookie-consent">Настройки cookie</button>
         </form>
       </div>
     </section>
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 class="display display--small faq__title" id="faq-title">
+        <span>Частые</span>
+        <span>вопросы</span>
+      </h2>
+      <div class="faq__items">
+        <details>
+          <summary>Что такое «Беседка»?</summary>
+          <p>Это сервис, где можно найти компанию для прогулки, выставки, похода в театр или другого занятия, которое вам интересно</p>
+        </details>
+        <details>
+          <summary>Как найти встречу?</summary>
+          <p>Выберите удобную дату в календаре и откройте карточку встречи. В ней видно, кто приглашает, чем предлагает заняться и в каком районе</p>
+        </details>
+        <details>
+          <summary>Могу ли я предложить свою встречу?</summary>
+          <p>Да. Вы можете предложить занятие, которое вам интересно, и договориться с участниками о времени и месте</p>
+        </details>
+        <details>
+          <summary>Когда откроется «Беседка»?</summary>
+          <p>Сервис ещё готовится к открытию. Оставьте почту в форме выше, чтобы узнать, когда появятся первые встречи</p>
+        </details>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <img class="site-footer__art" src="logo.svg" alt="" width="65" height="47" loading="lazy" decoding="async">
+    <div class="site-footer__main">
+      <section class="site-footer__group" aria-labelledby="footer-contact">
+        <h2 id="footer-contact">Связь</h2>
+        <a href="#application">Оставить заявку</a>
+        <a href="#faq-title">Частые вопросы</a>
+      </section>
+      <section class="site-footer__group" aria-labelledby="footer-social">
+        <h2 id="footer-social">Социальные сети</h2>
+        <a href="https://dzen.ru/id/64a4d56ccd4f0f32c8fd2839">Дзен</a>
+        <button type="button" data-notice="Telegram">Telegram</button>
+        <button type="button" data-notice="ВК">ВК</button>
+      </section>
+    </div>
+    <div class="site-footer__bottom">
+      <a href="#top">Наверх <span aria-hidden="true">↑</span></a>
+      <span>© Беседка, 2026</span>
+    </div>
+  </footer>
+
+  <section class="cookie-consent" id="cookie-consent" aria-labelledby="cookie-title" hidden>
+    <div>
+      <h2 id="cookie-title">Файлы cookie</h2>
+      <p>Яндекс Метрика использует cookie, чтобы собирать статистику посещений и записывать действия на сайте. Вы можете разрешить аналитику или отказаться</p>
+    </div>
+    <div class="cookie-consent__actions">
+      <button class="button" type="button" data-cookie-choice="accepted">Принять</button>
+      <button class="button" type="button" data-cookie-choice="declined">Отказаться</button>
+    </div>
+  </section>
 
   <dialog class="launch-confirmation" aria-labelledby="launch-confirmation-title" aria-describedby="launch-confirmation-status">
     <div class="launch-confirmation__layout">

@@ -1,3 +1,75 @@
+const cookieBanner = document.querySelector('#cookie-consent');
+const cookieSettings = document.querySelector('.launch__cookies');
+const cookieChoiceKey = 'besedka.analytics-consent';
+const metrikaCounter = 115151065;
+let cookieChoice;
+
+try {
+  cookieChoice = localStorage.getItem(cookieChoiceKey);
+} catch {
+  // The visitor can still choose for the current page when storage is disabled.
+}
+
+function loadMetrika() {
+  window.ym = window.ym || function () {
+    (window.ym.a = window.ym.a || []).push(arguments);
+  };
+  window.ym.l = Date.now();
+  window.ym(metrikaCounter, 'init', {
+    ssr: true,
+    webvisor: true,
+    clickmap: true,
+    ecommerce: 'dataLayer',
+    referrer: document.referrer,
+    url: location.href,
+    accurateTrackBounce: true,
+    trackLinks: true,
+  });
+
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = `https://mc.yandex.ru/metrika/tag.js?id=${metrikaCounter}`;
+  document.head.append(script);
+}
+
+if (cookieChoice === 'accepted') loadMetrika();
+cookieBanner.hidden = cookieChoice === 'accepted' || cookieChoice === 'declined';
+
+let openedFromFooter = false;
+cookieSettings.addEventListener('click', () => {
+  openedFromFooter = true;
+  cookieBanner.hidden = false;
+  cookieBanner.querySelector('button').focus();
+});
+
+for (const button of cookieBanner.querySelectorAll('[data-cookie-choice]')) {
+  button.addEventListener('click', () => {
+    const previousChoice = cookieChoice;
+    cookieChoice = button.dataset.cookieChoice;
+    try {
+      localStorage.setItem(cookieChoiceKey, cookieChoice);
+    } catch {
+      // The current page still respects the choice.
+    }
+    cookieBanner.hidden = true;
+    if (openedFromFooter) cookieSettings.focus();
+    openedFromFooter = false;
+
+    if (previousChoice === 'accepted' && cookieChoice === 'declined') {
+      // Start a fresh document without the running analytics script.
+      location.reload();
+    } else if (previousChoice !== 'accepted' && cookieChoice === 'accepted') {
+      loadMetrika();
+    }
+  });
+}
+
+window.addEventListener('storage', (event) => {
+  if (event.key === cookieChoiceKey && cookieChoice === 'accepted' && event.newValue !== 'accepted') {
+    location.reload();
+  }
+});
+
 const notice = document.querySelector('.notice');
 const noticeTitle = notice.querySelector('h2');
 const noticeMessage = notice.querySelector('.notice__message');
@@ -30,6 +102,9 @@ function enableHeroCarousel(hero) {
   let lastX = null;
   let position = 0;
   let scrollTurn = 0;
+  let idleTurn = 0;
+  let galleryVisible = false;
+  const revolutionMs = 100_000;
   let galleryWidth = 0;
   let perspective = 0;
   let target = 0;
@@ -37,13 +112,13 @@ function enableHeroCarousel(hero) {
   let lastFrameTime;
 
   function render() {
-    const horizontalRadius = galleryWidth * 0.56;
+    const horizontalRadius = galleryWidth * 0.54;
     const depthRadius = galleryWidth * 0.21;
-    const cardWidth = galleryWidth * 0.221;
+    const cardWidth = galleryWidth * 0.222;
     const axisX = galleryWidth / 2;
 
     photos.forEach((photo, index) => {
-      const angle = (index - Math.floor(count / 2) + position + scrollTurn) * 2 * Math.PI / count;
+      const angle = (index - Math.floor(count / 2) + position + scrollTurn + idleTurn) * 2 * Math.PI / count;
       const sine = Math.sin(angle);
       const cosine = Math.cos(angle);
       const x = horizontalRadius * sine;
@@ -55,7 +130,7 @@ function enableHeroCarousel(hero) {
       const faceScale = facesViewer ? 1 : -1;
       photo.style.transform = `translate3d(${axisX + x - slots[index].center}px, 0, ${depth}px)
         rotateY(${yaw}rad) scale(${widthScale * faceScale}, ${widthScale})`;
-      photo.style.setProperty('--photo-light', 0.63 + 0.37 * (cosine + 1) / 2);
+      photo.style.setProperty('--photo-distance', (1 - cosine) / 2);
     });
   }
 
@@ -76,20 +151,23 @@ function enableHeroCarousel(hero) {
   }
 
   function animate(time) {
-    const elapsed = lastFrameTime === undefined ? 16.7 : time - lastFrameTime;
+    const elapsed = lastFrameTime === undefined ? 0 : Math.min(time - lastFrameTime, 50);
     lastFrameTime = time;
+    idleTurn = (idleTurn + elapsed * count / revolutionMs) % count;
     position += (target - position) * (1 - Math.exp(-elapsed / 55));
-
-    if (Math.abs(target - position) < 0.001) {
-      position = target;
-      render();
-      frame = 0;
-      lastFrameTime = undefined;
-      return;
-    }
-
+    if (Math.abs(target - position) < .001) position = target;
     render();
     frame = requestAnimationFrame(animate);
+  }
+
+  function syncCarousel() {
+    if (motion.matches && galleryVisible && !document.hidden) {
+      if (!frame) frame = requestAnimationFrame(animate);
+      return;
+    }
+    cancelAnimationFrame(frame);
+    frame = 0;
+    lastFrameTime = undefined;
   }
 
   function move(event) {
@@ -97,7 +175,7 @@ function enableHeroCarousel(hero) {
 
     if (lastX !== null && event.clientX !== lastX) {
       target += (event.clientX - lastX) * count / galleryWidth;
-      if (!frame) frame = requestAnimationFrame(animate);
+      syncCarousel();
     }
     lastX = event.clientX;
   }
@@ -106,14 +184,21 @@ function enableHeroCarousel(hero) {
   hero.addEventListener('pointermove', move);
   hero.addEventListener('pointerleave', () => { lastX = null; });
   new ResizeObserver(measure).observe(gallery);
+  new IntersectionObserver(([entry]) => {
+    galleryVisible = entry.isIntersecting;
+    syncCarousel();
+  }).observe(gallery);
+  document.addEventListener('visibilitychange', syncCarousel);
   motion.addEventListener('change', () => {
     cancelAnimationFrame(frame);
     frame = 0;
     position = 0;
+    idleTurn = 0;
     target = 0;
     lastX = null;
     lastFrameTime = undefined;
     measure();
+    syncCarousel();
   });
   measure();
 
@@ -270,7 +355,8 @@ function positionMeetingCard() {
   const scale = bounds.width / map.offsetWidth;
   const minY = Math.max(0, (12 - bounds.top) / scale);
   const maxY = (window.innerHeight - 12 - bounds.top) / scale - card.offsetHeight;
-  const preferredY = activePin.offsetTop - card.offsetHeight * .3;
+  const pin = activePin.getBoundingClientRect();
+  const preferredY = (pin.bottom - bounds.top) / scale - card.offsetHeight * .3;
   const y = Math.max(minY, Math.min(preferredY, maxY, map.offsetHeight - card.offsetHeight));
   card.style.setProperty('--card-y', `${y}px`);
 }
@@ -321,6 +407,73 @@ function updateMeeting(viewportHeight) {
 
 const rows = Array.from(document.querySelectorAll('.benefit'));
 const rowProgress = new WeakMap();
+
+const benefitPointer = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+let floatingBenefit;
+const returningBenefits = new Map();
+
+function returnBenefit() {
+  if (!floatingBenefit) return;
+  const { photo, preview } = floatingBenefit;
+  floatingBenefit = undefined;
+  const home = photo.getBoundingClientRect();
+  preview.classList.remove('benefit-preview--tracking');
+  preview.classList.add('benefit-preview--returning');
+  preview.style.transform = `translate3d(${home.left}px, ${home.top}px, 0)`;
+  const timer = window.setTimeout(() => {
+    preview.remove();
+    photo.classList.remove('benefit__photo--floating');
+    returningBenefits.delete(photo);
+  }, 580);
+  returningBenefits.set(photo, { preview, timer });
+}
+
+function followBenefit(event, photo) {
+  if (!benefitPointer.matches || event.pointerType !== 'mouse') return;
+  if (floatingBenefit?.photo !== photo) {
+    returnBenefit();
+    if (!photo.complete || !photo.naturalWidth) return;
+    const home = photo.getBoundingClientRect();
+    const returning = returningBenefits.get(photo);
+    const preview = returning?.preview ?? new Image();
+    if (returning) {
+      clearTimeout(returning.timer);
+      returningBenefits.delete(photo);
+    } else {
+      preview.src = photo.currentSrc;
+      preview.alt = '';
+      preview.className = 'benefit-preview';
+      preview.style.opacity = '0';
+      preview.style.width = `${home.width}px`;
+      preview.style.height = `${home.height}px`;
+      preview.style.transform = `translate3d(${home.left}px, ${home.top}px, 0)`;
+      document.body.append(preview);
+      preview.getBoundingClientRect();
+    }
+    preview.classList.remove('benefit-preview--returning');
+    preview.style.opacity = '1';
+    photo.classList.add('benefit__photo--floating');
+    floatingBenefit = { photo, preview, width: home.width, height: home.height, pickedUpAt: event.timeStamp };
+  }
+  const { preview, width, height, pickedUpAt } = floatingBenefit;
+  preview.classList.toggle('benefit-preview--tracking', event.timeStamp - pickedUpAt > 175);
+  const scale = Math.min(1.95, (innerWidth - 24) / width, (innerHeight - 24) / height);
+  const x = Math.max(12, Math.min(event.clientX - width * scale * .72, innerWidth - width * scale - 12));
+  const y = Math.max(12, Math.min(event.clientY - height * scale * .5, innerHeight - height * scale - 12));
+  preview.style.transform = `translate3d(${x}px, ${y}px, 0) perspective(900px) rotateY(-12deg) rotateZ(-6deg) scale(${scale})`;
+}
+
+for (const row of rows) {
+  const photo = row.querySelector('img');
+  photo.addEventListener('pointerenter', event => followBenefit(event, photo));
+  row.addEventListener('pointermove', event => {
+    if (floatingBenefit?.photo === photo) followBenefit(event, photo);
+  });
+  row.addEventListener('pointerleave', () => {
+    if (floatingBenefit?.photo === photo) returnBenefit();
+  });
+}
+benefitPointer.addEventListener('change', returnBenefit);
 
 function updateBenefits(viewportHeight) {
   // Read every row position before changing styles to avoid repeated layout work.
@@ -451,6 +604,26 @@ const appTitleObserver = new IntersectionObserver(([entry]) => {
 }, { threshold: .2 });
 appTitleObserver.observe(appTitle);
 
+const benefitsHeader = document.querySelector('.benefits__header');
+const skySections = [meeting, benefitsHeader, ...document.querySelectorAll('.app__demo, .launch')];
+const skyProgress = new WeakMap();
+
+function updateSkySections(viewportHeight) {
+  const bounds = skySections.map(section => section.getBoundingClientRect());
+  for (const [index, section] of skySections.entries()) {
+    const { top, bottom, height } = bounds[index];
+    const start = section === meeting ? (desktop.matches ? -24 : 0) : viewportHeight * .96;
+    const enter = clamp((start - top) / (viewportHeight * .55));
+    const remaining = clamp((bottom - viewportHeight * .06) / (viewportHeight * .49));
+    const progress = section === benefitsHeader
+      ? clamp(1 + top / Math.max(1, height * .9))
+      : Math.min(enter, remaining);
+    if (skyProgress.get(section) === progress) continue;
+    skyProgress.set(section, progress);
+    section.style.setProperty('--sky-progress', progress * progress * (3 - 2 * progress));
+  }
+}
+
 let scrollUpdate = 0;
 function scheduleScrollUpdate() {
   if (scrollUpdate) return;
@@ -461,6 +634,7 @@ function scheduleScrollUpdate() {
     updateHero();
     updateInterests(viewportHeight);
     updateMeeting(viewportHeight);
+    updateSkySections(viewportHeight);
     updateBenefits(viewportHeight);
     phoneAnimation.update(viewportHeight);
   });
@@ -475,6 +649,10 @@ function configureMotion() {
   if (!enabled) {
     meeting.style.removeProperty('--map-state');
     previousMapProgress = undefined;
+    for (const section of skySections) {
+      section.style.removeProperty('--sky-progress');
+      skyProgress.delete(section);
+    }
   }
   phoneAnimation.setEnabled(enabled);
   positionMeetingCard();
