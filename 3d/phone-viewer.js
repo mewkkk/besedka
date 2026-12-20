@@ -13,6 +13,12 @@ function createBesedkaPhoneAnimation(phone) {
   let onScreen = false;
   let lastScroll = 0;
   let lastScrollY = window.scrollY;
+  let drag;
+  let manualGoal = 0;
+  let manualRotation = 0;
+  const maxYaw = 75 * Math.PI / 180;
+  const scrollYaw = (pose) => (-60 + 86 * pose - 13 * Math.sin(Math.PI * pose)) * Math.PI / 180;
+  const limitYaw = (yaw) => Math.max(-maxYaw, Math.min(maxYaw, yaw));
 
   function hideModel() {
     canvas.hidden = true;
@@ -41,9 +47,13 @@ function createBesedkaPhoneAnimation(phone) {
       canvas.hidden = false;
       phone.classList.add('app__phone--rendered');
     }
-    viewer.draw(position);
+    const rotationRemaining = manualGoal - manualRotation;
+    manualRotation = Math.abs(rotationRemaining) < .0007
+      ? manualGoal
+      : manualRotation + rotationRemaining * (1 - Math.exp(-elapsed / 85));
+    viewer.draw(position, limitYaw(scrollYaw(position) + manualRotation));
 
-    if (position === goal) lastTime = 0;
+    if (position === goal && manualRotation === manualGoal) lastTime = 0;
     else queueFrame();
   }
 
@@ -118,9 +128,10 @@ function createBesedkaPhoneAnimation(phone) {
     let width = 0;
     let pixelRatio = 0;
     let lastPose = -1;
+    let lastYaw;
 
     return {
-      draw(pose) {
+      draw(pose, yaw) {
         const cssWidth = canvas.clientWidth;
         const cssHeight = Math.round(cssWidth * 1440 / 800);
         const pixelBudget = 1100000;
@@ -132,10 +143,10 @@ function createBesedkaPhoneAnimation(phone) {
           renderer.setPixelRatio(ratio);
           renderer.setSize(width, cssHeight, false);
         }
-        if (!resized && pose === lastPose) return;
+        if (!resized && pose === lastPose && yaw === lastYaw) return;
 
         lastPose = pose;
-        const yaw = (-60 + 86 * pose - 13 * Math.sin(Math.PI * pose)) * Math.PI / 180;
+        lastYaw = yaw;
         const roll = (-8 + 13 * pose) * Math.PI / 180;
         const distance = height * 1.77;
         camera.position.set(
@@ -200,6 +211,25 @@ function createBesedkaPhoneAnimation(phone) {
       loadTimer = setTimeout(loadWhenScrollSettles, 180);
     }
   }, { rootMargin: '20% 0px' });
+
+  phone.addEventListener('pointerdown', (event) => {
+    if (!viewer || canvas.hidden || !event.isPrimary || event.button !== 0) return;
+    drag = {
+      pointer: event.pointerId,
+      startX: event.clientX,
+      startYaw: limitYaw(scrollYaw(position) + manualRotation),
+      width: phone.clientWidth,
+    };
+    phone.setPointerCapture(event.pointerId);
+  });
+  phone.addEventListener('pointermove', (event) => {
+    if (drag?.pointer !== event.pointerId) return;
+    const yaw = limitYaw(drag.startYaw + (event.clientX - drag.startX) * Math.PI / drag.width);
+    manualGoal = yaw - scrollYaw(position);
+    queueFrame();
+  });
+  phone.addEventListener('lostpointercapture', () => { drag = undefined; });
+  phone.addEventListener('dragstart', (event) => event.preventDefault());
 
   canvas.addEventListener('webglcontextlost', () => {
     contextLost = true;

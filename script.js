@@ -111,9 +111,11 @@ function enableHeroCarousel(hero) {
   const gallery = hero.querySelector('.hero__photos');
   const photos = Array.from(gallery.querySelectorAll('.hero__photo'));
   const motion = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  const mobileMotion = matchMedia('(max-width: 899px) and (prefers-reduced-motion: no-preference)');
+  const mobilePhotos = photos.filter((photo) => !photo.classList.contains('hero__photo--orbit'));
   const initialPhotos = motion.matches
     ? photos
-    : photos.filter((photo) => !photo.classList.contains('hero__photo--orbit'));
+    : mobilePhotos;
   const pendingPhotos = initialPhotos.filter((photo) => !photo.complete);
   if (pendingPhotos.length) {
     const loadingScreen = document.querySelector('.loading-screen');
@@ -131,31 +133,36 @@ function enableHeroCarousel(hero) {
     });
   }
 
-  const count = photos.length;
   let lastX = null;
+  let touchStart;
   let position = 0;
   let scrollTurn = 0;
   let idleTurn = 0;
   let galleryVisible = false;
   const revolutionMs = 100_000;
   let galleryWidth = 0;
+  let galleryHeight = 0;
   let perspective = 0;
   let target = 0;
   let frame = 0;
   let lastFrameTime;
 
   function render() {
-    const horizontalRadius = galleryWidth * 0.54;
+    const mobile = mobileMotion.matches;
+    const orbit = mobile ? mobilePhotos : photos;
+    const count = orbit.length;
+    const horizontalRadius = galleryWidth * (mobile ? .55 : .54);
+    const verticalRadius = mobile ? galleryHeight * .28 : 0;
     const depthRadius = galleryWidth * 0.21;
 
-    photos.forEach((photo, index) => {
+    orbit.forEach((photo, index) => {
       const angle = (index - Math.floor(count / 2) + position + scrollTurn + idleTurn) * 2 * Math.PI / count;
       const sine = Math.sin(angle);
       const cosine = Math.cos(angle);
       const x = horizontalRadius * sine;
       const depth = depthRadius * (cosine - 1);
       const yaw = sine * 0.55;
-      photo.style.transform = `translate3d(${x}px, 0, ${depth}px)
+      photo.style.transform = `translate3d(${x}px, ${verticalRadius * sine}px, ${depth}px)
         rotateY(${yaw}rad)`;
       photo.style.setProperty('--photo-distance', (1 - cosine) / 2);
     });
@@ -163,13 +170,15 @@ function enableHeroCarousel(hero) {
 
   function measure() {
     gallery.classList.toggle('hero__photos--perspective', motion.matches);
-    if (!motion.matches) {
+    gallery.classList.toggle('hero__photos--mobile-orbit', mobileMotion.matches);
+    if (!motion.matches && !mobileMotion.matches) {
       for (const photo of photos) photo.style.removeProperty('transform');
       return;
     }
 
     const bounds = gallery.getBoundingClientRect();
     galleryWidth = bounds.width;
+    galleryHeight = bounds.height;
     perspective = galleryWidth * 0.73;
     gallery.style.setProperty('--photo-perspective', `${perspective}px`);
     render();
@@ -178,6 +187,7 @@ function enableHeroCarousel(hero) {
   function animate(time) {
     const elapsed = lastFrameTime === undefined ? 0 : Math.min(time - lastFrameTime, 50);
     lastFrameTime = time;
+    const count = mobileMotion.matches ? mobilePhotos.length : photos.length;
     idleTurn = (idleTurn + elapsed * count / revolutionMs) % count;
     position += (target - position) * (1 - Math.exp(-elapsed / 55));
     if (Math.abs(target - position) < .001) position = target;
@@ -186,7 +196,7 @@ function enableHeroCarousel(hero) {
   }
 
   function syncCarousel() {
-    if (motion.matches && galleryVisible && !document.hidden) {
+    if ((motion.matches || mobileMotion.matches) && galleryVisible && !document.hidden) {
       if (!frame) frame = requestAnimationFrame(animate);
       return;
     }
@@ -199,10 +209,27 @@ function enableHeroCarousel(hero) {
     if (!motion.matches || event.pointerType !== 'mouse') return;
 
     if (lastX !== null && event.clientX !== lastX) {
-      target += (event.clientX - lastX) * count / galleryWidth;
+      target += (event.clientX - lastX) * photos.length / galleryWidth;
       syncCarousel();
     }
     lastX = event.clientX;
+  }
+
+  gallery.addEventListener('touchstart', ({ touches }) => {
+    if (!mobileMotion.matches || touches.length !== 1) return;
+    touchStart = { x: touches[0].clientX, y: touches[0].clientY, target, horizontal: false };
+  }, { passive: true });
+  gallery.addEventListener('touchmove', ({ touches }) => {
+    if (!touchStart || touches.length !== 1) return;
+    const dx = touches[0].clientX - touchStart.x;
+    const dy = touches[0].clientY - touchStart.y;
+    if (!touchStart.horizontal && (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy))) return;
+    touchStart.horizontal = true;
+    target = touchStart.target + dx * mobilePhotos.length / galleryWidth;
+    syncCarousel();
+  }, { passive: true });
+  for (const event of ['touchend', 'touchcancel']) {
+    gallery.addEventListener(event, () => { touchStart = undefined; }, { passive: true });
   }
 
   hero.addEventListener('pointerenter', move);
@@ -214,7 +241,7 @@ function enableHeroCarousel(hero) {
     syncCarousel();
   }).observe(gallery);
   document.addEventListener('visibilitychange', syncCarousel);
-  motion.addEventListener('change', () => {
+  function resetCarousel() {
     cancelAnimationFrame(frame);
     frame = 0;
     position = 0;
@@ -224,11 +251,13 @@ function enableHeroCarousel(hero) {
     lastFrameTime = undefined;
     measure();
     syncCarousel();
-  });
+  }
+  motion.addEventListener('change', resetCarousel);
+  mobileMotion.addEventListener('change', resetCarousel);
   measure();
 
   return () => {
-    if (!motion.matches) return;
+    if (!motion.matches && !mobileMotion.matches) return;
     const turn = clamp(-hero.getBoundingClientRect().top / hero.offsetHeight) * 2.25;
     if (turn === scrollTurn) return;
     scrollTurn = turn;
@@ -303,13 +332,23 @@ const illustrations = Array.from(interestSection.querySelectorAll('.interest'));
 let interestAnimations = [];
 let stickyPosition = 0;
 let interestTravel = 0;
+let interestsPinnedTop = 0;
+
+function mobilePinnedTop(track, section) {
+  const top = Math.min(0, window.innerHeight - section.offsetHeight);
+  track.style.setProperty('--pin-top', `${top}px`);
+  return top;
+}
 
 function prepareInterests() {
   for (const animation of interestAnimations) animation.cancel();
   interestAnimations = [];
   const enabled = desktop.matches && !reduceMotion.matches;
-  interestTrack.classList.toggle('interests-track--motion', enabled);
-  if (!enabled) return;
+  interestTrack.classList.toggle('interests-track--motion', !reduceMotion.matches);
+  if (!enabled) {
+    interestsPinnedTop = mobilePinnedTop(interestTrack, interestSection);
+    return;
+  }
 
   const scene = interestSection.getBoundingClientRect();
   stickyPosition = parseFloat(getComputedStyle(interestSection).top);
@@ -328,15 +367,20 @@ function prepareInterests() {
 function updateInterests(viewportHeight) {
   const bounds = interestTrack.getBoundingClientRect();
   if (!desktop.matches) {
-    if (bounds.top > viewportHeight || bounds.bottom < 0) return;
-    const positions = illustrations.map(illustration => illustration.getBoundingClientRect());
+    const travel = interestTrack.offsetHeight - interestSection.offsetHeight;
+    if (!travel) return;
+    const progress = clamp((interestsPinnedTop - bounds.top) / travel);
+    const screenWidth = document.documentElement.clientWidth;
+    const entryPath = [
+      { x: screenWidth + 10, y: 34 },
+      { x: screenWidth * .66, y: 60 },
+      { x: screenWidth * .15, y: 24 },
+      { x: 0, y: 0 },
+    ];
     for (const [index, illustration] of illustrations.entries()) {
-      const { top, bottom } = positions[index];
-      const entry = clamp((viewportHeight - top) / (viewportHeight * .27));
-      const exit = clamp(bottom / (viewportHeight * .23));
-      const image = illustration.querySelector('img');
-      const transform = `translate(${(exit - entry) * 105}vw, ${(exit - entry) * 36}px) scale(${.55 + Math.min(entry, exit) * .45})`;
-      if (image.style.transform !== transform) image.style.transform = transform;
+      const entry = clamp((progress - index * .13) / .55);
+      const sweep = pointOnCurve(entryPath, entry);
+      illustration.style.transform = `translate3d(${sweep.x}px, ${sweep.y}px, 0) scale(${.65 + Math.sin(entry * Math.PI / 2) * .35})`;
     }
     return;
   }
@@ -351,6 +395,17 @@ function updateInterests(viewportHeight) {
 }
 
 const meeting = document.querySelector('.meeting');
+const meetingTrack = meeting.closest('.meeting-track');
+let meetingPinnedTop = 0;
+const meetingPace = meeting.querySelector('.meeting__pace');
+const meetingLayout = new ResizeObserver(() => {
+  if (desktop.matches) return;
+  meetingPinnedTop = mobilePinnedTop(meetingTrack, meeting);
+  const paceTravel = meeting.clientHeight - meetingPace.offsetTop - meetingPace.offsetHeight - 20;
+  meeting.style.setProperty('--pace-travel', `${Math.max(0, paceTravel)}px`);
+});
+meetingLayout.observe(meeting);
+meetingLayout.observe(meetingPace);
 const map = meeting.querySelector('.meeting__map');
 const pins = Array.from(map.querySelectorAll('.pin'));
 const card = document.querySelector('#meeting-card');
@@ -422,7 +477,10 @@ function updateMeeting(viewportHeight) {
   const offset = meeting.getBoundingClientRect().top;
   // Let the entire cream composition reach the viewport before enlarging the map.
   const lead = desktop.matches ? 24 : 0;
-  const progress = clamp((-offset - lead) / (viewportHeight * .33));
+  const progress = desktop.matches
+    ? clamp((-offset - lead) / (viewportHeight * .33))
+    : clamp((meetingPinnedTop - meetingTrack.getBoundingClientRect().top)
+      / Math.max(1, meetingTrack.offsetHeight - meeting.offsetHeight));
   if (progress !== previousMapProgress) {
     previousMapProgress = progress;
     meeting.style.setProperty('--map-state', progress * progress * (3 - 2 * progress));
@@ -519,12 +577,16 @@ function updateBenefits(viewportHeight) {
 const phoneAnimation = createBesedkaPhoneAnimation(document.querySelector('.app__phone'));
 
 const texts = document.querySelectorAll([
-  '.hero__title', '.hero__intro', '.hero__next', '.hero__action',
-  '.interests__title', '.interests__copy p',
+  '.hero__header .brand', '.hero__socials a', '.hero__title', '.hero__intro', '.hero__next', '.hero__action',
+  '.interests__title', '.interests__copy p', '.interest figcaption',
   '.meeting__title', '.meeting__copy p', '.meeting__pace span',
   '.benefits__title', '.benefit__copy h3', '.benefit__copy p',
   '.app__date span', '.app__find span', '.app__date-copy', '.app__find-copy',
   '.app__download', '.social__title', '.social__button', '.launch__title', '.launch__copy p',
+  '.launch__form input', '.launch__submit',
+  '.faq__title', '.faq__items summary', '.faq__items p',
+  '.site-footer__group h2', '.site-footer a', '.site-footer__bottom > span',
+  '.cookie-consent h2', '.cookie-consent p', '.cookie-consent button', '.cookie-settings',
 ].join(', '));
 const appTitle = document.querySelector('.app__title');
 const photoHover = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
@@ -638,7 +700,10 @@ function updateSkySections(viewportHeight) {
   for (const [index, section] of skySections.entries()) {
     const { top, bottom, height } = bounds[index];
     const start = section === meeting ? (desktop.matches ? -24 : 0) : viewportHeight * .96;
-    const enter = clamp((start - top) / (viewportHeight * .55));
+    const scrollEntry = clamp((start - top) / (viewportHeight * .55));
+    const enter = section === meeting && !desktop.matches
+      ? Math.max(scrollEntry, previousMapProgress ?? 0)
+      : scrollEntry;
     const remaining = clamp((bottom - viewportHeight * .06) / (viewportHeight * .49));
     const progress = section === benefitsHeader
       ? clamp(1 + top / Math.max(1, height * .9))
@@ -668,8 +733,9 @@ function scheduleScrollUpdate() {
 function configureMotion() {
   const enabled = !reduceMotion.matches;
   prepareInterests();
-  for (const illustration of illustrations) illustration.querySelector('img').style.removeProperty('transform');
+  for (const illustration of illustrations) illustration.style.removeProperty('transform');
   meeting.classList.toggle('meeting--motion', enabled);
+  meetingTrack.classList.toggle('meeting-track--motion', enabled);
   for (const row of rows) row.classList.toggle('benefit--motion', enabled);
   if (!enabled) {
     meeting.style.removeProperty('--map-state');

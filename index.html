@@ -7,9 +7,9 @@
   <title>Беседка — встречайтесь чаще</title>
   <meta name="description" content="«Беседка» помогает находить людей для занятий, которые интересны именно вам.">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=bfa699618b52">
-  <script src="3d/phone-viewer.js?v=5ad35f494993" defer></script>
-  <script src="script.js?v=127e12956ed2" defer></script>
+  <link rel="stylesheet" href="styles.css?v=6bea87faaf9d">
+  <script src="3d/phone-viewer.js?v=5d1a49d32d52" defer></script>
+  <script src="script.js?v=013493ef70a1" defer></script>
 </head>
 <body>
   <div class="loading-screen" role="status" hidden>
@@ -18,8 +18,15 @@
   </div>
   <main class="page" id="top">
     <section class="hero layout" aria-labelledby="hero-title">
-      <a class="brand" href="#top" aria-label="Беседка, начало страницы">Беседка</a>
-      <h1 class="display display--large hero__title" id="hero-title">Встречайтесь чаще</h1>
+      <header class="hero__header">
+        <a class="brand" href="#top" aria-label="Беседка, начало страницы">Беседка</a>
+        <nav class="hero__socials" aria-label="Социальные сети Беседки">
+          <a href="https://dzen.ru/besedkaproject">Дзен</a>
+          <a href="https://t.me/besedkaproject">Telegram</a>
+          <a href="https://vk.ru/club244337801">ВК</a>
+        </nav>
+      </header>
+      <h1 class="display display--large hero__title" id="hero-title"><span>Встречайтесь</span> <span>чаще</span></h1>
       <div class="hero__photos" aria-label="Фотографии встреч">
         <img class="hero__photo hero__photo--outer" src="img/optimized/skate.webp" decoding="async" alt="Мужчина на скейтборде" width="164" height="195">
         <img class="hero__photo hero__photo--inner" src="img/optimized/car.webp" decoding="async" alt="Две подруги в автомобиле" width="220" height="262">
@@ -67,6 +74,7 @@
 
     </div>
 
+    <div class="meeting-track">
     <section class="meeting layout" aria-labelledby="meeting-title">
       <h2 class="display display--small meeting__title" id="meeting-title" data-scroll-goal="scroll_map">
         <span>Вы выбрали встречу</span>
@@ -103,6 +111,8 @@
       </div>
       <p class="meeting__pace"><span>Без спешки. В удобном для вас темпе</span></p>
     </section>
+
+    </div>
 
     <div class="benefits-motion">
       <section class="benefits" aria-labelledby="benefits-title">
@@ -188,7 +198,7 @@
         <span>Узнать и познакомиться</span>
         <span>с нами можно тут</span>
       </h2>
-      <a class="button button--blue social__button social__button--dzen" href="https://dzen.ru/id/64a4d56ccd4f0f32c8fd2839">Дзен</a>
+      <a class="button button--blue social__button social__button--dzen" href="https://dzen.ru/besedkaproject">Дзен</a>
       <a class="button button--blue social__button social__button--telegram" href="https://t.me/besedkaproject">Телеграмм</a>
       <a class="button button--blue social__button social__button--vk" href="https://vk.ru/club244337801">ВК</a>
     </section>
@@ -247,7 +257,7 @@
       </section>
       <section class="site-footer__group" aria-labelledby="footer-social">
         <h2 id="footer-social">Социальные сети</h2>
-        <a href="https://dzen.ru/id/64a4d56ccd4f0f32c8fd2839">Дзен</a>
+        <a href="https://dzen.ru/besedkaproject">Дзен</a>
         <a href="https://t.me/besedkaproject">Telegram</a>
         <a href="https://vk.ru/club244337801">ВК</a>
       </section>
