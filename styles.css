@@ -801,7 +801,7 @@ html:has(.launch-confirmation[open]) { overflow: hidden; }
   .site-footer__art {
     position: absolute;
     inset: auto auto -4vw 1%;
-    width: 49%;
+    width: 38%;
     margin: 0;
   }
 }
