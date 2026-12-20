@@ -111,8 +111,25 @@ function enableHeroCarousel(hero) {
   const gallery = hero.querySelector('.hero__photos');
   const photos = Array.from(gallery.querySelectorAll('.hero__photo'));
   const motion = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  const initialPhotos = motion.matches
+    ? photos
+    : photos.filter((photo) => !photo.classList.contains('hero__photo--orbit'));
+  const pendingPhotos = initialPhotos.filter((photo) => !photo.complete);
+  if (pendingPhotos.length) {
+    gallery.classList.add('hero__photos--loading');
+    gallery.setAttribute('aria-busy', 'true');
+    const revealPhotos = () => {
+      gallery.classList.remove('hero__photos--loading');
+      gallery.removeAttribute('aria-busy');
+    };
+    const timeout = setTimeout(revealPhotos, 1200);
+    Promise.allSettled(pendingPhotos.map((photo) => photo.decode())).then(() => {
+      clearTimeout(timeout);
+      revealPhotos();
+    });
+  }
+
   const count = photos.length;
-  let slots = [];
   let lastX = null;
   let position = 0;
   let scrollTurn = 0;
@@ -128,8 +145,6 @@ function enableHeroCarousel(hero) {
   function render() {
     const horizontalRadius = galleryWidth * 0.54;
     const depthRadius = galleryWidth * 0.21;
-    const cardWidth = galleryWidth * 0.222;
-    const axisX = galleryWidth / 2;
 
     photos.forEach((photo, index) => {
       const angle = (index - Math.floor(count / 2) + position + scrollTurn + idleTurn) * 2 * Math.PI / count;
@@ -137,30 +152,24 @@ function enableHeroCarousel(hero) {
       const cosine = Math.cos(angle);
       const x = horizontalRadius * sine;
       const depth = depthRadius * (cosine - 1);
-      const yaw = Math.atan2(depthRadius * sine, horizontalRadius * cosine);
-      const widthScale = cardWidth / slots[index].width;
-      const facesViewer = Math.cos(yaw) * (perspective - depth) - Math.sin(yaw) * x > 0;
-      // An edge-on photograph can show its other side without reflecting the image.
-      const faceScale = facesViewer ? 1 : -1;
-      photo.style.transform = `translate3d(${axisX + x - slots[index].center}px, 0, ${depth}px)
-        rotateY(${yaw}rad) scale(${widthScale * faceScale}, ${widthScale})`;
+      const yaw = sine * 0.55;
+      photo.style.transform = `translate3d(${x}px, 0, ${depth}px)
+        rotateY(${yaw}rad)`;
       photo.style.setProperty('--photo-distance', (1 - cosine) / 2);
     });
   }
 
   function measure() {
-    for (const photo of photos) photo.style.removeProperty('transform');
     gallery.classList.toggle('hero__photos--perspective', motion.matches);
-    if (!motion.matches) return;
+    if (!motion.matches) {
+      for (const photo of photos) photo.style.removeProperty('transform');
+      return;
+    }
 
     const bounds = gallery.getBoundingClientRect();
     galleryWidth = bounds.width;
     perspective = galleryWidth * 0.73;
     gallery.style.setProperty('--photo-perspective', `${perspective}px`);
-    slots = photos.map((photo) => {
-      const { left, width } = photo.getBoundingClientRect();
-      return { center: left - bounds.left + width / 2, width };
-    });
     render();
   }
 

@@ -75,6 +75,16 @@ button, input { font: inherit; }
 .brand { display: inline-block; width: 52px; }
 .hero__title { text-align: center; margin-block: 8px 20px; }
 .hero__photos { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.hero__photos--loading { position: relative; }
+.hero__photos--loading .hero__photo { visibility: hidden; }
+.hero__photos--loading::after {
+  content: "Загружаем фотографии";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
 .hero__photo--outer { width: 13%; }
 .hero__photos:not(.hero__photos--perspective) .hero__photo--orbit { display: none; }
 .hero__photo--inner { width: 17%; }
@@ -578,12 +588,21 @@ html:has(.launch-confirmation[open]) { overflow: hidden; }
 
 @media (min-width: 900px) {
   .hero__photos--perspective {
+    position: relative;
+    height: calc(400 * var(--u));
     margin-inline: -20px;
     perspective: var(--photo-perspective);
     transform-style: preserve-3d;
     overflow: visible;
   }
   .hero__photos--perspective .hero__photo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 22.2%;
+    height: calc(386 * var(--u));
+    translate: -50% -50%;
+    object-fit: cover;
     border-radius: 2px;
     box-shadow: 0 12px 26px rgb(41 24 18 / 24%);
     filter: contrast(calc(1 - .20 * var(--photo-distance, 0)))
