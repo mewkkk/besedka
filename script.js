@@ -30,6 +30,20 @@ function loadMetrika() {
   script.async = true;
   script.src = `https://mc.yandex.ru/metrika/tag.js?id=${metrikaCounter}`;
   document.head.append(script);
+  observeScrollGoals();
+}
+
+function observeScrollGoals() {
+  const headings = document.querySelectorAll('[data-scroll-goal]');
+  const observer = new IntersectionObserver((entries) => {
+    if (cookieChoice !== 'accepted') return;
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      window.ym(metrikaCounter, 'reachGoal', entry.target.dataset.scrollGoal);
+      observer.unobserve(entry.target);
+    }
+  }, { rootMargin: '0px 0px -30% 0px' });
+  for (const heading of headings) observer.observe(heading);
 }
 
 if (cookieChoice === 'accepted') loadMetrika();
