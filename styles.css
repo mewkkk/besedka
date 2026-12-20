@@ -75,16 +75,22 @@ button, input { font: inherit; }
 .brand { display: inline-block; width: 52px; }
 .hero__title { text-align: center; margin-block: 8px 20px; }
 .hero__photos { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
-.hero__photos--loading { position: relative; }
-.hero__photos--loading .hero__photo { visibility: hidden; }
-.hero__photos--loading::after {
-  content: "Загружаем фотографии";
-  position: absolute;
+.loading-screen {
+  position: fixed;
   inset: 0;
+  z-index: 10000;
   display: grid;
-  place-items: center;
-  pointer-events: none;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 20px;
+  color: var(--red);
+  background: var(--paper);
+  text-align: center;
 }
+.loading-screen[hidden] { display: none; }
+.loading-screen img { width: 76px; }
+.loading-screen p { margin: 0; font-size: 16px; }
 .hero__photo--outer { width: 13%; }
 .hero__photos:not(.hero__photos--perspective) .hero__photo--orbit { display: none; }
 .hero__photo--inner { width: 17%; }

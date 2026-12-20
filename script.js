@@ -116,16 +116,18 @@ function enableHeroCarousel(hero) {
     : photos.filter((photo) => !photo.classList.contains('hero__photo--orbit'));
   const pendingPhotos = initialPhotos.filter((photo) => !photo.complete);
   if (pendingPhotos.length) {
-    gallery.classList.add('hero__photos--loading');
-    gallery.setAttribute('aria-busy', 'true');
-    const revealPhotos = () => {
-      gallery.classList.remove('hero__photos--loading');
-      gallery.removeAttribute('aria-busy');
+    const loadingScreen = document.querySelector('.loading-screen');
+    const main = hero.closest('main');
+    loadingScreen.hidden = false;
+    main.inert = true;
+    const finishLoading = () => {
+      loadingScreen.hidden = true;
+      main.inert = false;
     };
-    const timeout = setTimeout(revealPhotos, 1200);
+    const timeout = setTimeout(finishLoading, 1200);
     Promise.allSettled(pendingPhotos.map((photo) => photo.decode())).then(() => {
       clearTimeout(timeout);
-      revealPhotos();
+      finishLoading();
     });
   }
 
