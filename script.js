@@ -332,7 +332,10 @@ const illustrations = Array.from(interestSection.querySelectorAll('.interest'));
 let interestAnimations = [];
 let stickyPosition = 0;
 let interestTravel = 0;
-let interestsPinnedTop = 0;
+new ResizeObserver(() => {
+  interestSection.style.setProperty('--interests-height', `${interestSection.offsetHeight}px`);
+  scheduleScrollUpdate();
+}).observe(interestSection);
 
 function mobilePinnedTop(track, section) {
   const top = Math.min(0, window.innerHeight - section.offsetHeight);
@@ -345,10 +348,7 @@ function prepareInterests() {
   interestAnimations = [];
   const enabled = desktop.matches && !reduceMotion.matches;
   interestTrack.classList.toggle('interests-track--motion', !reduceMotion.matches);
-  if (!enabled) {
-    interestsPinnedTop = mobilePinnedTop(interestTrack, interestSection);
-    return;
-  }
+  if (!enabled) return;
 
   const scene = interestSection.getBoundingClientRect();
   stickyPosition = parseFloat(getComputedStyle(interestSection).top);
@@ -369,7 +369,8 @@ function updateInterests(viewportHeight) {
   if (!desktop.matches) {
     const travel = interestTrack.offsetHeight - interestSection.offsetHeight;
     if (!travel) return;
-    const progress = clamp((interestsPinnedTop - bounds.top) / travel);
+    const pinnedTop = parseFloat(getComputedStyle(interestSection).top) || 0;
+    const progress = clamp((pinnedTop - bounds.top) / travel);
     const screenWidth = document.documentElement.clientWidth;
     const entryPath = [
       { x: screenWidth + 10, y: 34 },
@@ -678,7 +679,14 @@ function enableTitlePhotos(title) {
 
 enableTitlePhotos(appTitle);
 const textObserver = new IntersectionObserver((entries) => {
-  for (const entry of entries) entry.target.classList.toggle('text-reveal--visible', entry.isIntersecting);
+  for (const entry of entries) {
+    const text = entry.target;
+    if (!desktop.matches && text.closest('.interests')) {
+      if (entry.isIntersecting) text.classList.add('text-reveal--visible');
+      continue;
+    }
+    text.classList.toggle('text-reveal--visible', entry.isIntersecting);
+  }
 }, { threshold: .12 });
 
 for (const text of texts) {
@@ -732,8 +740,10 @@ function scheduleScrollUpdate() {
 
 function configureMotion() {
   const enabled = !reduceMotion.matches;
+  if (!enabled || desktop.matches) {
+    for (const illustration of illustrations) illustration.style.removeProperty('transform');
+  }
   prepareInterests();
-  for (const illustration of illustrations) illustration.style.removeProperty('transform');
   meeting.classList.toggle('meeting--motion', enabled);
   meetingTrack.classList.toggle('meeting-track--motion', enabled);
   for (const row of rows) row.classList.toggle('benefit--motion', enabled);
