@@ -7,15 +7,50 @@
   <title>Беседка — встречайтесь чаще</title>
   <meta name="description" content="«Беседка» помогает находить людей для занятий, которые интересны именно вам.">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=f6b1fab8e219">
-  <script src="3d/phone-viewer.js?v=040701481e80" defer></script>
-  <script src="script.js?v=a44a7583eac9" defer></script>
+  <link rel="stylesheet" href="styles.css?v=af8f884e5b94">
+  <script src="3d/phone-viewer.js?v=26421a4ea201" defer></script>
+  <script src="script.js?v=2e2a9dc22862" defer></script>
 </head>
 <body>
   <div class="loading-screen" role="status" hidden>
-    <img src="logo.svg" alt="" width="76">
-    <p>Загружаем «Беседку»</p>
+    <img src="logo.svg" alt="" width="65" height="47" fetchpriority="high">
+    <span class="visually-hidden">Загружаем «Беседку»</span>
   </div>
+  <script>
+    (() => {
+      const screen = document.querySelector('.loading-screen');
+      const start = performance.now();
+      screen.hidden = false;
+      document.documentElement.classList.add('page-loading');
+
+      function closeScreen() {
+        if (screen.classList.contains('loading-screen--leaving')) return;
+
+        screen.classList.add('loading-screen--leaving');
+        function hide() {
+          screen.hidden = true;
+          document.documentElement.classList.remove('page-loading');
+          document.querySelector('main')?.removeAttribute('inert');
+        }
+
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          hide();
+        } else {
+          screen.addEventListener('transitionend', (event) => {
+            if (event.target === screen && event.propertyName === 'transform') hide();
+          });
+          setTimeout(hide, 800);
+        }
+      }
+
+      const deadline = setTimeout(closeScreen, 3200);
+      document.addEventListener('besedka:hero-ready', () => {
+        clearTimeout(deadline);
+        const minimum = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1550;
+        setTimeout(closeScreen, Math.max(0, minimum - (performance.now() - start)));
+      }, { once: true });
+    })();
+  </script>
   <main class="page" id="top">
     <section class="hero layout" aria-labelledby="hero-title">
       <header class="hero__header">

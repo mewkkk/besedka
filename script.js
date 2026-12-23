@@ -140,8 +140,8 @@ function enableHeroCarousel(hero) {
   const motion = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
   const mobileMotion = matchMedia('(max-width: 899px) and (prefers-reduced-motion: no-preference)');
   const mobilePhotos = photos.filter((photo) => !photo.classList.contains('hero__photo--orbit'));
-  const corePhotos = photos.filter((photo) => !photo.classList.contains('hero__photo--orbit') &&
-    (!mobileMotion.matches || !photo.classList.contains('hero__photo--outer')));
+  const openingPhotos = mobileMotion.matches ? mobilePhotos
+    : motion.matches ? photos : photos.filter((photo) => !photo.classList.contains('hero__photo--orbit'));
   let orbit = [];
   let photosSettled = false;
   const decodedPhotos = new Set();
@@ -154,21 +154,11 @@ function enableHeroCarousel(hero) {
     }
   });
 
-  if (corePhotos.some((photo) => !photo.complete)) {
-    const loadingScreen = document.querySelector('.loading-screen');
-    const main = hero.closest('main');
-    loadingScreen.hidden = false;
-    main.inert = true;
-    const finishLoading = () => {
-      loadingScreen.hidden = true;
-      main.inert = false;
-    };
-    const timeout = setTimeout(finishLoading, 1200);
-    Promise.all(corePhotos.map((photo) => decodes[photos.indexOf(photo)])).then(() => {
-      clearTimeout(timeout);
-      finishLoading();
-    });
-  }
+  if (!document.querySelector('.loading-screen').hidden) hero.closest('main').inert = true;
+  Promise.all([
+    document.fonts.ready,
+    ...openingPhotos.map((photo) => decodes[photos.indexOf(photo)]),
+  ]).then(() => document.dispatchEvent(new Event('besedka:hero-ready')));
 
   let lastX = null;
   let touchStart;
@@ -421,7 +411,7 @@ function updateInterests() {
     const travel = interestTrack.offsetHeight - interestSection.offsetHeight;
     if (!travel) return;
     const pinnedTop = parseFloat(getComputedStyle(interestSection).top) || 0;
-    const progress = clamp((pinnedTop - bounds.top) / travel);
+    const progress = clamp((pinnedTop - bounds.top + travel * .12) / travel);
     if (progress === previousInterestProgress) return;
     previousInterestProgress = progress;
     const screenWidth = document.documentElement.clientWidth;
