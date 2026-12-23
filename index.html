@@ -9,7 +9,7 @@
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=3efebc7aca8f">
   <script src="3d/phone-viewer.js?v=5d1a49d32d52" defer></script>
-  <script src="script.js?v=237de6882aee" defer></script>
+  <script src="script.js?v=02ab64ac2361" defer></script>
 </head>
 <body>
   <div class="loading-screen" role="status" hidden>
@@ -214,10 +214,11 @@
           <p>Оставьте контакт — мы сообщим, когда появятся первые встречи</p>
         </div>
         <img class="launch__photo" src="img/optimized/launch.webp" decoding="async" alt="" width="347" height="347" loading="lazy">
-        <form class="launch__form">
+        <form class="launch__form" action="https://formspree.io/f/xvkrvvbq" method="post">
           <label class="visually-hidden" for="email">Введите e-mail</label>
           <input id="email" name="email" type="email" autocomplete="email" placeholder="Введите e-mail" required>
           <button class="button launch__submit" type="submit">Отправить</button>
+          <span role="status"></span>
         </form>
       </div>
     </section>
@@ -292,7 +293,7 @@
       </h2>
       <p class="launch-confirmation__intro">Сервис сейчас дорабатывается</p>
       <img class="launch-confirmation__art" src="img/optimized/thanks.webp" decoding="async" alt="" width="536" height="447" loading="lazy">
-      <p class="launch-confirmation__status" id="launch-confirmation-status">В этой демоверсии email не отправляется</p>
+      <p class="launch-confirmation__status" id="launch-confirmation-status">Заявка отправлена. Сообщим вам, когда появятся первые встречи.</p>
     </div>
   </dialog>
 

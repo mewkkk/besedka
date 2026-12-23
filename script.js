@@ -102,9 +102,36 @@ for (const button of document.querySelectorAll('[data-notice]')) {
   });
 }
 
-applicationForm.addEventListener('submit', (event) => {
+const applicationSubmit = applicationForm.querySelector('button[type="submit"]');
+const applicationStatus = applicationForm.querySelector('[role="status"]');
+
+applicationForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  applicationConfirmation.showModal();
+  if (applicationSubmit.disabled) return;
+
+  if (!applicationForm.hasAttribute('action')) {
+    applicationStatus.textContent = 'Форма пока недоступна. Попробуйте позже.';
+    return;
+  }
+
+  applicationSubmit.disabled = true;
+  applicationStatus.textContent = 'Отправляем заявку…';
+
+  try {
+    const response = await fetch(applicationForm.action, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: new FormData(applicationForm),
+    });
+    if (!response.ok) throw new Error('Formspree rejected the submission');
+    applicationForm.reset();
+    applicationStatus.textContent = '';
+    applicationConfirmation.showModal();
+  } catch {
+    applicationStatus.textContent = 'Не удалось отправить заявку. Попробуйте ещё раз.';
+  } finally {
+    applicationSubmit.disabled = false;
+  }
 });
 
 function enableHeroCarousel(hero) {
