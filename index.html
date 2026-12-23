@@ -7,13 +7,16 @@
   <title>Беседка — встречайтесь чаще</title>
   <meta name="description" content="«Беседка» помогает находить людей для занятий, которые интересны именно вам.">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=af8f884e5b94">
+  <link rel="stylesheet" href="styles.css?v=51c4e089272d">
   <script src="3d/phone-viewer.js?v=26421a4ea201" defer></script>
   <script src="script.js?v=2e2a9dc22862" defer></script>
 </head>
 <body>
   <div class="loading-screen" role="status" hidden>
-    <img src="logo.svg" alt="" width="65" height="47" fetchpriority="high">
+    <div class="loading-screen__logo" aria-hidden="true">
+      <img class="loading-screen__logo-base" src="logo.svg" alt="" width="65" height="47" fetchpriority="high">
+      <img class="loading-screen__logo-fill" src="logo.svg" alt="" width="65" height="47">
+    </div>
     <span class="visually-hidden">Загружаем «Беседку»</span>
   </div>
   <script>
