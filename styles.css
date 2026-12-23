@@ -108,15 +108,16 @@ button, input { font: inherit; }
 .loading-screen[hidden] { display: none; }
 .loading-screen__logo {
   position: relative;
-  --loading-logo-width: min(96vw, 158svh);
-  width: var(--loading-logo-width);
-  height: min(100svh, calc(var(--loading-logo-width) * 47 / 65));
+  width: min(96vw, 150svh);
+  /* The artwork ends at 43.34 of the SVG's 47 units. */
+  aspect-ratio: 65 / 43.34;
+  overflow: hidden;
 }
 .loading-screen__logo img {
   position: absolute;
-  inset: 0;
+  inset: 0 auto auto 0;
   width: 100%;
-  height: 100%;
+  height: auto;
 }
 .loading-screen__logo-base { opacity: .14; }
 .loading-screen__logo-fill {
@@ -131,7 +132,7 @@ button, input { font: inherit; }
   to { mask-position: center bottom; }
 }
 @media (max-width: 899px) {
-  .loading-screen__logo { --loading-logo-width: min(98vw, 158svh); }
+  .loading-screen__logo { width: min(98vw, 150svh); }
 }
 @media (prefers-reduced-motion: reduce) {
   .loading-screen { transition: none; }
