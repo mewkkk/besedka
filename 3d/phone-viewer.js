@@ -8,11 +8,8 @@ function createBesedkaPhoneAnimation(phone) {
   let lastTime = 0;
   let contextLost = false;
   let loadStarted = false;
-  let loadTimer = 0;
   let nearPhone = false;
   let onScreen = false;
-  let lastScroll = 0;
-  let lastScrollY = window.scrollY;
   let drag;
   let manualGoal = 0;
   let manualRotation = 0;
@@ -22,7 +19,8 @@ function createBesedkaPhoneAnimation(phone) {
 
   function hideModel() {
     canvas.hidden = true;
-    phone.classList.remove('app__phone--rendered');
+    phone.classList.remove('app__phone--preparing', 'app__phone--rendered');
+    phone.removeAttribute('aria-busy');
     stopFrames();
   }
 
@@ -43,15 +41,15 @@ function createBesedkaPhoneAnimation(phone) {
     position = Math.abs(remaining) < .0007 ? goal : position + remaining * (1 - Math.exp(-elapsed / 85));
     lastTime = time;
 
-    if (canvas.hidden) {
-      canvas.hidden = false;
-      phone.classList.add('app__phone--rendered');
-    }
+    canvas.hidden = false;
     const rotationRemaining = manualGoal - manualRotation;
     manualRotation = Math.abs(rotationRemaining) < .0007
       ? manualGoal
       : manualRotation + rotationRemaining * (1 - Math.exp(-elapsed / 85));
     viewer.draw(position, limitYaw(scrollYaw(position) + manualRotation));
+    phone.classList.replace('app__phone--preparing', 'app__phone--rendered');
+    phone.classList.add('app__phone--rendered');
+    phone.removeAttribute('aria-busy');
 
     if (position === goal && manualRotation === manualGoal) lastTime = 0;
     else queueFrame();
@@ -69,16 +67,18 @@ function createBesedkaPhoneAnimation(phone) {
 
   async function loadViewer() {
     const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
-    if (!context) return;
+    if (!context) {
+      hideModel();
+      return;
+    }
 
     try {
-      await Promise.all([loadScript('3d/phone-runtime.min.js'), loadScript('3d/phone-model-data.js')]);
-      const encoded = window.besedkaPhoneModelData;
-      delete window.besedkaPhoneModelData;
-      const data = typeof Uint8Array.fromBase64 === 'function'
-        ? Uint8Array.fromBase64(encoded)
-        : Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
-      viewer = await buildViewer(context, data.buffer);
+      const [, response] = await Promise.all([
+        loadScript('3d/phone-runtime.min.js'),
+        fetch('3d/phone-hd.glb', { priority: 'low' }),
+      ]);
+      if (!response.ok) throw new Error('The phone model could not be loaded');
+      viewer = await buildViewer(context, await response.arrayBuffer());
       position = goal;
       queueFrame();
     } catch {
@@ -134,7 +134,7 @@ function createBesedkaPhoneAnimation(phone) {
       draw(pose, yaw) {
         const cssWidth = canvas.clientWidth;
         const cssHeight = Math.round(cssWidth * 1440 / 800);
-        const pixelBudget = 1100000;
+        const pixelBudget = cssWidth < 420 ? 460000 : 850000;
         const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(pixelBudget / (cssWidth * cssHeight)));
         const resized = cssWidth !== width || ratio !== pixelRatio;
         if (resized) {
@@ -164,27 +164,8 @@ function createBesedkaPhoneAnimation(phone) {
     };
   }
 
-  function loadWhenScrollSettles() {
-    loadTimer = 0;
-    if (!enabled || !nearPhone || loadStarted) return;
-
-    const wait = 180 - (performance.now() - lastScroll);
-    if (wait > 0) {
-      loadTimer = setTimeout(loadWhenScrollSettles, wait);
-      return;
-    }
-
-    loadStarted = true;
-    loadViewer();
-  }
-
   function update(viewportHeight) {
     if (!enabled || !nearPhone) return;
-    if (window.scrollY !== lastScrollY) {
-      lastScrollY = window.scrollY;
-      lastScroll = performance.now();
-    }
-
     const { top, height } = phone.getBoundingClientRect();
     goal = Math.max(0, Math.min(1, (viewportHeight * .93 - top) / (viewportHeight * .93 + height * .38)));
     const visible = top < viewportHeight && top + height > 0;
@@ -199,18 +180,15 @@ function createBesedkaPhoneAnimation(phone) {
     if (!nearPhone) {
       onScreen = false;
       stopFrames();
-      clearTimeout(loadTimer);
-      loadTimer = 0;
       return;
     }
 
     update(window.innerHeight);
-    if (enabled && !loadStarted && !loadTimer) {
-      lastScrollY = window.scrollY;
-      lastScroll = performance.now();
-      loadTimer = setTimeout(loadWhenScrollSettles, 180);
+    if (enabled && !loadStarted) {
+      loadStarted = true;
+      loadViewer();
     }
-  }, { rootMargin: '20% 0px' });
+  }, { rootMargin: '2400px 0px' });
 
   phone.addEventListener('pointerdown', (event) => {
     if (!viewer || canvas.hidden || !event.isPrimary || event.button !== 0) return;
@@ -247,13 +225,15 @@ function createBesedkaPhoneAnimation(phone) {
       if (value === enabled) return;
       enabled = value;
       if (!enabled) {
-        clearTimeout(loadTimer);
-        loadTimer = 0;
         nearPhone = false;
         onScreen = false;
         observer.disconnect();
         hideModel();
       } else {
+        if (!loadStarted || viewer) {
+          phone.classList.add('app__phone--preparing');
+          phone.setAttribute('aria-busy', 'true');
+        }
         observer.observe(phone);
       }
     },

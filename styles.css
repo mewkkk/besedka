@@ -110,6 +110,8 @@ button, input { font: inherit; }
 .loading-screen img { width: 76px; }
 .loading-screen p { margin: 0; font-size: 16px; }
 .hero__photo--outer { width: 13%; }
+.hero__photos:not(.hero__photos--perspective) .hero__photo--orbit,
+.hero__photo.hero__photo--unavailable { visibility: hidden; }
 .hero__photos:not(.hero__photos--perspective) .hero__photo--orbit { display: none; }
 .hero__photo--inner { width: 17%; }
 .hero__photo--center { width: 26%; }
@@ -558,7 +560,15 @@ html:has(.launch-confirmation[open]) { overflow: hidden; }
 
 .app__phone { position: relative; }
 .app__phone canvas { pointer-events: none; position: absolute; width: 138%; height: auto; top: 50%; left: 50%; translate: -50% -50%; }
-.app__phone--rendered img { opacity: 0; }
+.app__phone:is(.app__phone--preparing, .app__phone--rendered) img { opacity: 0; }
+.app__phone--preparing::after {
+  content: "";
+  position: absolute;
+  inset: 4% 12%;
+  border-radius: 12% / 6%;
+  background: color-mix(in srgb, var(--sky) 48%, var(--paper));
+  pointer-events: none;
+}
 .app__phone--rendered { cursor: grab; touch-action: pan-y; }
 .app__phone--rendered:active { cursor: grabbing; }
 #email { scroll-margin-block: 20vh; }
@@ -631,9 +641,6 @@ html:has(.launch-confirmation[open]) { overflow: hidden; }
     object-fit: cover;
     border-radius: 2px;
     box-shadow: 0 12px 26px rgb(41 24 18 / 24%);
-    filter: contrast(calc(1 - .20 * var(--photo-distance, 0)))
-      brightness(calc(1 + .11 * var(--photo-distance, 0)))
-      saturate(calc(1 - .16 * var(--photo-distance, 0)));
   }
 }
 @media (max-width: 899px) {
@@ -668,8 +675,15 @@ html:has(.launch-confirmation[open]) { overflow: hidden; }
   .hero { height: calc(810 * var(--u)); }
   .hero__header { --top: 22; z-index: 1; }
   .hero__socials a { min-height: 0; }
-  .hero__photos { --top: 238; }
-  .hero__photos--perspective { --top: 254; }
+  .hero__photos { --top: 254; height: calc(400 * var(--u)); }
+  .hero__photos:not(.hero__photos--perspective) .hero__photo {
+    flex-shrink: 0;
+    height: calc(1.19 * var(--photo-width));
+    object-fit: cover;
+  }
+  .hero__photo--outer { --photo-width: calc(163.18 * var(--u)); }
+  .hero__photo--inner { --photo-width: calc(219.94 * var(--u)); }
+  .hero__photo--center { --photo-width: calc(324 * var(--u)); }
   .hero__intro, .hero__next { --top: 190; }
   .hero__intro { --columns: 8 / -1; justify-self: end; padding: 0; }
   .hero__next { --columns: 1 / 6; justify-self: start; text-align: start; margin-inline-end: 0; }
@@ -1032,9 +1046,6 @@ html:has(.launch-confirmation[open]) { overflow: hidden; }
     height: 58%;
     translate: -50% -50%;
     box-shadow: 0 8px 18px rgb(41 24 18 / 15%);
-    filter: contrast(calc(1 - .20 * var(--photo-distance, 0)))
-      brightness(calc(1 + .11 * var(--photo-distance, 0)))
-      saturate(calc(1 - .16 * var(--photo-distance, 0)));
   }
 }
 

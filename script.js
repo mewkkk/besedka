@@ -140,11 +140,21 @@ function enableHeroCarousel(hero) {
   const motion = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
   const mobileMotion = matchMedia('(max-width: 899px) and (prefers-reduced-motion: no-preference)');
   const mobilePhotos = photos.filter((photo) => !photo.classList.contains('hero__photo--orbit'));
-  const initialPhotos = motion.matches
-    ? photos
-    : mobilePhotos;
-  const pendingPhotos = initialPhotos.filter((photo) => !photo.complete);
-  if (pendingPhotos.length) {
+  const corePhotos = photos.filter((photo) => !photo.classList.contains('hero__photo--orbit') &&
+    (!mobileMotion.matches || !photo.classList.contains('hero__photo--outer')));
+  let orbit = [];
+  let photosSettled = false;
+  const decodedPhotos = new Set();
+  const decodes = photos.map(async (photo) => {
+    try {
+      await photo.decode();
+      decodedPhotos.add(photo);
+    } catch {
+      photo.classList.add('hero__photo--unavailable');
+    }
+  });
+
+  if (corePhotos.some((photo) => !photo.complete)) {
     const loadingScreen = document.querySelector('.loading-screen');
     const main = hero.closest('main');
     loadingScreen.hidden = false;
@@ -154,7 +164,7 @@ function enableHeroCarousel(hero) {
       main.inert = false;
     };
     const timeout = setTimeout(finishLoading, 1200);
-    Promise.allSettled(pendingPhotos.map((photo) => photo.decode())).then(() => {
+    Promise.all(corePhotos.map((photo) => decodes[photos.indexOf(photo)])).then(() => {
       clearTimeout(timeout);
       finishLoading();
     });
@@ -164,21 +174,20 @@ function enableHeroCarousel(hero) {
   let touchStart;
   let position = 0;
   let scrollTurn = 0;
+  let scrollDirty = false;
   let idleTurn = 0;
   let galleryVisible = false;
   const revolutionMs = 100_000;
   let galleryWidth = 0;
   let galleryHeight = 0;
-  let perspective = 0;
   let target = 0;
   let frame = 0;
   let lastFrameTime;
 
   function render() {
     const mobile = mobileMotion.matches;
-    const orbit = mobile ? mobilePhotos : photos;
     const count = orbit.length;
-    const horizontalRadius = galleryWidth * (mobile ? .55 : .54);
+    const horizontalRadius = galleryWidth * (mobile ? .48 : .54);
     const verticalRadius = mobile ? galleryHeight * .28 : 0;
     const depthRadius = galleryWidth * 0.21;
 
@@ -191,14 +200,18 @@ function enableHeroCarousel(hero) {
       const yaw = sine * 0.55;
       photo.style.transform = `translate3d(${x}px, ${verticalRadius * sine}px, ${depth}px)
         rotateY(${yaw}rad)`;
-      photo.style.setProperty('--photo-distance', (1 - cosine) / 2);
     });
   }
 
   function measure() {
-    gallery.classList.toggle('hero__photos--perspective', motion.matches);
-    gallery.classList.toggle('hero__photos--mobile-orbit', mobileMotion.matches);
-    if (!motion.matches && !mobileMotion.matches) {
+    const candidates = mobileMotion.matches ? mobilePhotos : photos;
+    const available = photosSettled && (motion.matches || mobileMotion.matches)
+      ? candidates.filter((photo) => decodedPhotos.has(photo))
+      : [];
+    orbit = available.length >= 3 ? available : [];
+    gallery.classList.toggle('hero__photos--perspective', Boolean(orbit.length && motion.matches));
+    gallery.classList.toggle('hero__photos--mobile-orbit', Boolean(orbit.length && mobileMotion.matches));
+    if (!orbit.length) {
       for (const photo of photos) photo.style.removeProperty('transform');
       return;
     }
@@ -206,15 +219,19 @@ function enableHeroCarousel(hero) {
     const bounds = gallery.getBoundingClientRect();
     galleryWidth = bounds.width;
     galleryHeight = bounds.height;
-    perspective = galleryWidth * 0.73;
-    gallery.style.setProperty('--photo-perspective', `${perspective}px`);
+    gallery.style.setProperty('--photo-perspective', `${galleryWidth * .73}px`);
     render();
   }
 
   function animate(time) {
+    if (lastFrameTime !== undefined && time - lastFrameTime < 28 && position === target && !scrollDirty) {
+      frame = requestAnimationFrame(animate);
+      return;
+    }
     const elapsed = lastFrameTime === undefined ? 0 : Math.min(time - lastFrameTime, 50);
     lastFrameTime = time;
-    const count = mobileMotion.matches ? mobilePhotos.length : photos.length;
+    const count = orbit.length;
+    scrollDirty = false;
     idleTurn = (idleTurn + elapsed * count / revolutionMs) % count;
     position += (target - position) * (1 - Math.exp(-elapsed / 55));
     if (Math.abs(target - position) < .001) position = target;
@@ -223,7 +240,7 @@ function enableHeroCarousel(hero) {
   }
 
   function syncCarousel() {
-    if ((motion.matches || mobileMotion.matches) && galleryVisible && !document.hidden) {
+    if (orbit.length && galleryVisible && !document.hidden) {
       if (!frame) frame = requestAnimationFrame(animate);
       return;
     }
@@ -233,17 +250,17 @@ function enableHeroCarousel(hero) {
   }
 
   function move(event) {
-    if (!motion.matches || event.pointerType !== 'mouse') return;
+    if (!orbit.length || !motion.matches || event.pointerType !== 'mouse') return;
 
     if (lastX !== null && event.clientX !== lastX) {
-      target += (event.clientX - lastX) * photos.length / galleryWidth;
+      target += (event.clientX - lastX) * orbit.length / galleryWidth;
       syncCarousel();
     }
     lastX = event.clientX;
   }
 
   gallery.addEventListener('touchstart', ({ touches }) => {
-    if (!mobileMotion.matches || touches.length !== 1) return;
+    if (!orbit.length || !mobileMotion.matches || touches.length !== 1) return;
     touchStart = { x: touches[0].clientX, y: touches[0].clientY, target, horizontal: false };
   }, { passive: true });
   gallery.addEventListener('touchmove', ({ touches }) => {
@@ -252,7 +269,7 @@ function enableHeroCarousel(hero) {
     const dy = touches[0].clientY - touchStart.y;
     if (!touchStart.horizontal && (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy))) return;
     touchStart.horizontal = true;
-    target = touchStart.target + dx * mobilePhotos.length / galleryWidth;
+    target = touchStart.target + dx * orbit.length / galleryWidth;
     syncCarousel();
   }, { passive: true });
   for (const event of ['touchend', 'touchcancel']) {
@@ -281,14 +298,19 @@ function enableHeroCarousel(hero) {
   }
   motion.addEventListener('change', resetCarousel);
   mobileMotion.addEventListener('change', resetCarousel);
-  measure();
+  Promise.all(decodes).then(() => {
+    photosSettled = true;
+    measure();
+    syncCarousel();
+  });
 
   return () => {
-    if (!motion.matches && !mobileMotion.matches) return;
+    if (!orbit.length || !galleryVisible) return;
     const turn = clamp(-hero.getBoundingClientRect().top / hero.offsetHeight) * 2.25;
     if (turn === scrollTurn) return;
     scrollTurn = turn;
-    render();
+    scrollDirty = true;
+    syncCarousel();
   };
 }
 
@@ -359,6 +381,7 @@ const illustrations = Array.from(interestSection.querySelectorAll('.interest'));
 let interestAnimations = [];
 let stickyPosition = 0;
 let interestTravel = 0;
+let previousInterestProgress;
 new ResizeObserver(() => {
   interestSection.style.setProperty('--interests-height', `${interestSection.offsetHeight}px`);
   scheduleScrollUpdate();
@@ -371,6 +394,7 @@ function mobilePinnedTop(track, section) {
 }
 
 function prepareInterests() {
+  previousInterestProgress = undefined;
   for (const animation of interestAnimations) animation.cancel();
   interestAnimations = [];
   const enabled = desktop.matches && !reduceMotion.matches;
@@ -391,13 +415,15 @@ function prepareInterests() {
   });
 }
 
-function updateInterests(viewportHeight) {
+function updateInterests() {
   const bounds = interestTrack.getBoundingClientRect();
   if (!desktop.matches) {
     const travel = interestTrack.offsetHeight - interestSection.offsetHeight;
     if (!travel) return;
     const pinnedTop = parseFloat(getComputedStyle(interestSection).top) || 0;
     const progress = clamp((pinnedTop - bounds.top) / travel);
+    if (progress === previousInterestProgress) return;
+    previousInterestProgress = progress;
     const screenWidth = document.documentElement.clientWidth;
     const entryPath = [
       { x: screenWidth + 10, y: 34 },
@@ -604,6 +630,18 @@ function updateBenefits(viewportHeight) {
 
 const phoneAnimation = createBesedkaPhoneAnimation(document.querySelector('.app__phone'));
 
+// Start image requests before the visitor reaches a scroll-driven animation.
+const imagePreloadObserver = new IntersectionObserver((entries, observer) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    for (const image of entry.target.querySelectorAll('img[loading="lazy"]')) image.loading = 'eager';
+    observer.unobserve(entry.target);
+  }
+}, { rootMargin: '900px 0px' });
+for (const section of document.querySelectorAll('.interests-track, .meeting-track, .benefits-motion, .launch')) {
+  imagePreloadObserver.observe(section);
+}
+
 const texts = document.querySelectorAll([
   '.hero__header .brand', '.hero__socials a', '.hero__title', '.hero__intro', '.hero__next', '.hero__action',
   '.interests__title', '.interests__copy p', '.interest figcaption',
@@ -757,7 +795,7 @@ function scheduleScrollUpdate() {
     if (reduceMotion.matches) return;
     const viewportHeight = window.innerHeight;
     updateHero();
-    updateInterests(viewportHeight);
+    updateInterests();
     updateMeeting(viewportHeight);
     updateSkySections(viewportHeight);
     updateBenefits(viewportHeight);
@@ -788,7 +826,15 @@ function configureMotion() {
 }
 
 window.addEventListener('scroll', scheduleScrollUpdate, { passive: true });
-window.addEventListener('resize', configureMotion);
+let lastLayoutWidth = window.innerWidth;
+window.addEventListener('resize', () => {
+  if (desktop.matches || window.innerWidth !== lastLayoutWidth) {
+    lastLayoutWidth = window.innerWidth;
+    configureMotion();
+  } else {
+    scheduleScrollUpdate();
+  }
+});
 reduceMotion.addEventListener('change', configureMotion);
 document.fonts.ready.then(configureMotion);
 configureMotion();
