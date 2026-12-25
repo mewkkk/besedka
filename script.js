@@ -583,7 +583,7 @@ function followBenefit(event, photo) {
     floatingBenefit = { photo, preview, width: home.width, height: home.height, pickedUpAt: event.timeStamp };
   }
   const { preview, width, height, pickedUpAt } = floatingBenefit;
-  preview.classList.toggle('benefit-preview--tracking', event.timeStamp - pickedUpAt > 175);
+  preview.classList.toggle('benefit-preview--tracking', event.timeStamp - pickedUpAt > 240);
   const scale = Math.min(1.95, (innerWidth - 24) / width, (innerHeight - 24) / height);
   const x = Math.max(12, Math.min(event.clientX - width * scale * .72, innerWidth - width * scale - 12));
   const y = Math.max(12, Math.min(event.clientY - height * scale * .5, innerHeight - height * scale - 12));
@@ -592,15 +592,14 @@ function followBenefit(event, photo) {
 
 for (const row of rows) {
   const photo = row.querySelector('img');
-  photo.addEventListener('pointerenter', event => followBenefit(event, photo));
-  row.addEventListener('pointermove', event => {
-    if (floatingBenefit?.photo === photo) followBenefit(event, photo);
-  });
+  row.addEventListener('pointerenter', event => followBenefit(event, photo));
+  row.addEventListener('pointermove', event => followBenefit(event, photo));
   row.addEventListener('pointerleave', () => {
     if (floatingBenefit?.photo === photo) returnBenefit();
   });
 }
 benefitPointer.addEventListener('change', returnBenefit);
+window.addEventListener('blur', returnBenefit);
 
 function updateBenefits(viewportHeight) {
   // Read every row position before changing styles to avoid repeated layout work.
@@ -648,88 +647,66 @@ const appTitle = document.querySelector('.app__title');
 const photoHover = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
 
 function enableTitlePhotos(title) {
-  const section = title.closest('.app');
   const heroPhotos = Array.from(document.querySelectorAll('.hero__photo'));
   const meetingPhotos = Array.from(document.querySelectorAll('.benefit__grid img'));
   const sourceCount = Math.max(heroPhotos.length, meetingPhotos.length);
   const photos = Array.from({ length: sourceCount }, (_, index) => [meetingPhotos[index], heroPhotos[index]])
     .flat()
     .filter(Boolean);
-  if (!photos.length) return;
 
-  const layer = document.createElement('div');
-  layer.className = 'app__photo-hover';
-  layer.setAttribute('aria-hidden', 'true');
-  section.append(layer);
+  const cursorPhoto = new Image();
+  cursorPhoto.className = 'app__hover-photo';
+  cursorPhoto.alt = '';
+  cursorPhoto.setAttribute('aria-hidden', 'true');
+  document.body.append(cursorPhoto);
   let nextPhoto = 0;
-  let previousPointer = null;
-  const visible = [];
-
-  function dismiss(photo) {
-    photo.classList.remove('app__hover-photo--visible');
-    window.setTimeout(() => photo.remove(), 370);
-  }
+  let previousPointer;
+  let distance = 0;
 
   function clear() {
-    previousPointer = null;
-    visible.splice(0).forEach(dismiss);
+    previousPointer = undefined;
+    distance = 0;
+    title.classList.remove('app__title--photo-cursor');
+    cursorPhoto.classList.remove('app__hover-photo--visible');
   }
 
-  function place(event, offsetX, offsetY, angle, delay = 0) {
-    const source = photos[nextPhoto];
-    nextPhoto = (nextPhoto + 1) % photos.length;
-    const bounds = layer.getBoundingClientRect();
-    const heading = title.getBoundingClientRect();
-    const inset = Math.min(80, bounds.width * .09);
-    const x = Math.max(inset, Math.min(bounds.width - inset, event.clientX - bounds.left + offsetX));
-    const top = heading.top - bounds.top + inset;
-    const bottom = heading.bottom - bounds.top - inset;
-    const y = Math.max(top, Math.min(bottom, event.clientY - bounds.top + offsetY));
-    const photo = document.createElement('img');
-    photo.className = 'app__hover-photo';
-    photo.alt = '';
-    photo.src = source.currentSrc || source.src;
-    photo.style.left = `${x}px`;
-    photo.style.top = `${y}px`;
-    photo.style.setProperty('--tilt', `${angle}deg`);
-    photo.style.setProperty('--photo-delay', `${delay}ms`);
-    photo.classList.toggle('app__hover-photo--portrait', Number(source.getAttribute('height')) > Number(source.getAttribute('width')));
-    visible.push(photo);
-    layer.append(photo);
-    if (visible.length > 5) dismiss(visible.shift());
+  function changePhoto() {
+    for (let attempt = 0; attempt < photos.length; attempt += 1) {
+      const source = photos[nextPhoto];
+      nextPhoto = (nextPhoto + 1) % photos.length;
+      if (!source.complete || !source.naturalWidth) continue;
 
-    photo.decode().then(() => {
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (visible.includes(photo)) photo.classList.add('app__hover-photo--visible');
-      }));
-    }).catch(() => photo.remove());
+      const url = source.currentSrc || source.src;
+      cursorPhoto.src = url;
+      cursorPhoto.decode().then(() => {
+        if (!previousPointer || cursorPhoto.src !== url) return;
+        cursorPhoto.classList.toggle('app__hover-photo--portrait', source.naturalHeight > source.naturalWidth);
+        cursorPhoto.classList.add('app__hover-photo--visible');
+        title.classList.add('app__title--photo-cursor');
+      }).catch(() => {});
+      return;
+    }
   }
 
   function follow(event) {
     if (!photoHover.matches || event.pointerType !== 'mouse') return;
-    if (event.target.parentElement !== title) {
-      clear();
-      return;
-    }
 
-    if (!previousPointer) {
-      place(event, -132, 45, -9);
-      place(event, 9, -35, 7, 45);
-      place(event, 140, 50, -5, 90);
-    } else {
-      const dx = event.clientX - previousPointer.x;
-      const dy = event.clientY - previousPointer.y;
-      if (Math.hypot(dx, dy) < 105) return;
-      place(event, dx < 0 ? 44 : -44, nextPhoto % 2 ? -28 : 42, nextPhoto % 2 ? 8 : -8);
+    const { clientX: x, clientY: y } = event;
+    cursorPhoto.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(-5deg)`;
+    const entering = !previousPointer;
+    if (previousPointer) distance += Math.hypot(x - previousPointer.x, y - previousPointer.y);
+    previousPointer = { x, y };
+    if (entering || distance >= 72) {
+      distance = 0;
+      changePhoto();
     }
-
-    previousPointer = { x: event.clientX, y: event.clientY };
   }
 
-  title.addEventListener('pointerover', follow);
+  title.addEventListener('pointerenter', follow);
   title.addEventListener('pointermove', follow);
   title.addEventListener('pointerleave', clear);
   photoHover.addEventListener('change', clear);
+  window.addEventListener('blur', clear);
 }
 
 enableTitlePhotos(appTitle);
