@@ -575,6 +575,14 @@ html:has(.launch-confirmation[open]) { overflow: hidden; }
 }
 .app__hover-photo--portrait { width: clamp(73px, 7.3vw, 130px); aspect-ratio: 4 / 5; }
 .app__hover-photo--visible { opacity: 1; }
+.app__hover-photo--trail {
+  z-index: 19;
+  animation: app-photo-trail 480ms ease-out both;
+}
+@keyframes app-photo-trail {
+  from { opacity: .8; }
+  to { opacity: 0; }
+}
 
 .app__phone { position: relative; }
 .app__phone canvas { pointer-events: none; position: absolute; width: 138%; height: auto; top: 50%; left: 50%; translate: -50% -50%; }

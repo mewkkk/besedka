@@ -662,12 +662,33 @@ function enableTitlePhotos(title) {
   let nextPhoto = 0;
   let previousPointer;
   let distance = 0;
+  const trail = new Set();
 
   function clear() {
     previousPointer = undefined;
     distance = 0;
     title.classList.remove('app__title--photo-cursor');
     cursorPhoto.classList.remove('app__hover-photo--visible');
+  }
+
+  function leavePhotoBehind() {
+    if (!cursorPhoto.classList.contains('app__hover-photo--visible') || !cursorPhoto.complete) return;
+
+    const frame = cursorPhoto.cloneNode();
+    frame.classList.remove('app__hover-photo--visible');
+    frame.classList.add('app__hover-photo--trail');
+    frame.addEventListener('animationend', () => {
+      trail.delete(frame);
+      frame.remove();
+    }, { once: true });
+    trail.add(frame);
+    document.body.append(frame);
+
+    if (trail.size > 3) {
+      const oldest = trail.values().next().value;
+      trail.delete(oldest);
+      oldest.remove();
+    }
   }
 
   function changePhoto() {
@@ -677,6 +698,7 @@ function enableTitlePhotos(title) {
       if (!source.complete || !source.naturalWidth) continue;
 
       const url = source.currentSrc || source.src;
+      leavePhotoBehind();
       cursorPhoto.src = url;
       cursorPhoto.decode().then(() => {
         if (!previousPointer || cursorPhoto.src !== url) return;
@@ -692,7 +714,6 @@ function enableTitlePhotos(title) {
     if (!photoHover.matches || event.pointerType !== 'mouse') return;
 
     const { clientX: x, clientY: y } = event;
-    cursorPhoto.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(-5deg)`;
     const entering = !previousPointer;
     if (previousPointer) distance += Math.hypot(x - previousPointer.x, y - previousPointer.y);
     previousPointer = { x, y };
@@ -700,12 +721,17 @@ function enableTitlePhotos(title) {
       distance = 0;
       changePhoto();
     }
+    cursorPhoto.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(-5deg)`;
   }
 
   title.addEventListener('pointerenter', follow);
   title.addEventListener('pointermove', follow);
   title.addEventListener('pointerleave', clear);
-  photoHover.addEventListener('change', clear);
+  photoHover.addEventListener('change', () => {
+    clear();
+    for (const frame of trail) frame.remove();
+    trail.clear();
+  });
   window.addEventListener('blur', clear);
 }
 
